@@ -4,6 +4,7 @@ import {
   Copy,
   Download,
   LogOut,
+  Megaphone,
   MessageSquarePlus,
   Search,
   Users,
@@ -15,7 +16,9 @@ import { GlassInput } from '@/components/liquid-glass/glass-input';
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import { Switch } from '@/components/liquid-glass/controls/Switch';
 import { findUserByHandle } from '../lib/chatService';
+import { createChannel } from '../lib/plusApi';
 import type { ChatMessage, Conversation, UserProfile } from '../types/chat';
+import '../styles/group.css';
 
 /* === New Chat / Group Modal === */
 export function NewChatModal({
@@ -24,16 +27,19 @@ export function NewChatModal({
   onClose,
   onStartDirect,
   onCreateGroup,
+  onCreateChannel,
 }: {
   currentUser: UserProfile;
   directoryUsers: UserProfile[];
   onClose: () => void;
   onStartDirect: (peerUid: string) => Promise<void>;
   onCreateGroup: (title: string, memberUids: string[]) => Promise<void>;
+  onCreateChannel?: (title: string) => Promise<void>;
 }) {
-  const [mode, setMode] = useState<'direct' | 'group'>('direct');
+  const [mode, setMode] = useState<'direct' | 'group' | 'channel'>('direct');
   const [query, setQuery] = useState('');
   const [groupTitle, setGroupTitle] = useState('');
+  const [channelTitle, setChannelTitle] = useState('');
   const [selectedUids, setSelectedUids] = useState<string[]>([]);
   const [statusMsg, setStatusMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -88,6 +94,28 @@ export function NewChatModal({
     }
   };
 
+  const handleChannelSubmit = async () => {
+    const title = channelTitle.trim();
+    if (!title) {
+      setStatusMsg('请填写频道名称');
+      return;
+    }
+    setBusy(true);
+    setStatusMsg('');
+    try {
+      if (onCreateChannel) {
+        await onCreateChannel(title);
+      } else {
+        await createChannel(title);
+      }
+      onClose();
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : '创建失败');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="nc-modal-backdrop" onClick={onClose}>
       <div className="nc-modal" onClick={(e) => e.stopPropagation()}>
@@ -100,7 +128,7 @@ export function NewChatModal({
 
         <div className="nc-modal-body">
           <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <GlassTabs<'direct' | 'group'>
+            <GlassTabs<'direct' | 'group' | 'channel'>
               aria-label="对话类型"
               size="md"
               value={mode}
@@ -111,6 +139,7 @@ export function NewChatModal({
               options={[
                 { value: 'direct', label: '私聊', icon: <MessageSquarePlus /> },
                 { value: 'group', label: '群聊', icon: <Users /> },
+                { value: 'channel', label: '频道', icon: <Megaphone /> },
               ]}
             />
           </div>
@@ -131,79 +160,102 @@ export function NewChatModal({
             </div>
           )}
 
-          <div className="nc-field">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <GlassInput
-                size="md"
-                type="text"
-                value={query}
-                onValueChange={setQuery}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && mode === 'direct') handleExactHandleSearch();
-                }}
-                start={<Search />}
-                placeholder="@用户名或昵称"
-                clearLabel="清除"
-                className="min-w-0 flex-1 !w-auto"
-              />
-              {mode === 'direct' && (
-                <GlassButton
+          {mode === 'channel' && (
+            <>
+              <div className="nc-field">
+                <label>频道名称</label>
+                <GlassInput
                   size="md"
-                  material="tinted"
-                  className="bg-[#007aff] text-white dark:bg-[#2f95ff]"
-                  disabled={busy || !query.trim()}
-                  onClick={handleExactHandleSearch}
-                >
-                  查找
-                </GlassButton>
-              )}
+                  type="text"
+                  value={channelTitle}
+                  onValueChange={setChannelTitle}
+                  placeholder="输入名称"
+                  clearable={false}
+                  maxLength={80}
+                  className="w-full"
+                />
+              </div>
+              <div className="nc-channel-hint">创建后可通过邀请链接添加订阅者，仅管理员可发言。</div>
+            </>
+          )}
+
+          {mode !== 'channel' && (
+            <div className="nc-field">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <GlassInput
+                  size="md"
+                  type="text"
+                  value={query}
+                  onValueChange={setQuery}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && mode === 'direct') handleExactHandleSearch();
+                  }}
+                  start={<Search />}
+                  placeholder="@用户名或昵称"
+                  clearLabel="清除"
+                  className="min-w-0 flex-1 !w-auto"
+                />
+                {mode === 'direct' && (
+                  <GlassButton
+                    size="md"
+                    material="tinted"
+                    className="bg-[#007aff] text-white dark:bg-[#2f95ff]"
+                    disabled={busy || !query.trim()}
+                    onClick={handleExactHandleSearch}
+                  >
+                    查找
+                  </GlassButton>
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           {statusMsg && (
             <div style={{ fontSize: 13, color: 'var(--danger)' }}>{statusMsg}</div>
           )}
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 260, overflowY: 'auto' }}>
-            {filtered.length === 0 ? (
-              <div style={{ padding: '18px 8px', textAlign: 'center', fontSize: 13, color: 'var(--text-muted)' }}>
-                暂无联系人
-              </div>
-            ) : (
-              filtered.map((u) => {
-                const picked = selectedUids.includes(u.uid);
-                return (
-                  <button
-                    key={u.uid}
-                    type="button"
-                    className="nc-ctx-item"
-                    style={{
-                      padding: '8px 10px',
-                      background: picked ? 'var(--accent-soft)' : undefined,
-                    }}
-                    disabled={busy}
-                    onClick={async () => {
-                      if (mode === 'group') {
-                        toggleMember(u.uid);
-                      } else {
-                        setBusy(true);
-                        await onStartDirect(u.uid);
-                        setBusy(false);
-                        onClose();
-                      }
-                    }}
-                  >
-                    <Avatar name={u.displayName} photoURL={u.photoURL} seed={u.uid} size={36} />
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontWeight: 500, fontSize: 14 }}>{u.displayName}</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>@{u.handle}</div>
-                    </div>
-                    {mode === 'group' && picked && <Check size={16} color="var(--accent)" />}
-                  </button>
-                );
-              })
-            )}
-          </div>
+          {mode !== 'channel' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 260, overflowY: 'auto' }}>
+              {filtered.length === 0 ? (
+                <div style={{ padding: '18px 8px', textAlign: 'center', fontSize: 13, color: 'var(--text-muted)' }}>
+                  暂无联系人
+                </div>
+              ) : (
+                filtered.map((u) => {
+                  const picked = selectedUids.includes(u.uid);
+                  return (
+                    <button
+                      key={u.uid}
+                      type="button"
+                      className="nc-ctx-item"
+                      style={{
+                        padding: '8px 10px',
+                        background: picked ? 'var(--accent-soft)' : undefined,
+                      }}
+                      disabled={busy}
+                      onClick={async () => {
+                        if (mode === 'group') {
+                          toggleMember(u.uid);
+                        } else {
+                          setBusy(true);
+                          await onStartDirect(u.uid);
+                          setBusy(false);
+                          onClose();
+                        }
+                      }}
+                    >
+                      <Avatar name={u.displayName} photoURL={u.photoURL} seed={u.uid} size={36} />
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontWeight: 500, fontSize: 14 }}>{u.displayName}</div>
+                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>@{u.handle}</div>
+                      </div>
+                      {mode === 'group' && picked && <Check size={16} color="var(--accent)" />}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          )}
 
           {mode === 'group' && (
             <GlassButton
@@ -214,6 +266,18 @@ export function NewChatModal({
               onClick={handleGroupSubmit}
             >
               {selectedUids.length > 0 ? `创建 (${selectedUids.length})` : '创建'}
+            </GlassButton>
+          )}
+
+          {mode === 'channel' && (
+            <GlassButton
+              size="md"
+              material="tinted"
+              className="w-full bg-[#007aff] text-white dark:bg-[#2f95ff]"
+              disabled={busy || !channelTitle.trim()}
+              onClick={handleChannelSubmit}
+            >
+              创建频道
             </GlassButton>
           )}
         </div>
