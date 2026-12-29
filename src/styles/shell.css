@@ -5,10 +5,15 @@
    ========================================================================== */
 
 :root {
-  --nc-tabbar-h: 56px;
+  --nc-tabbar-h: 62px;
+  --nc-tabbar-gap: 10px;
+  --nc-safe-top: constant(safe-area-inset-top);
   --nc-safe-top: env(safe-area-inset-top, 0px);
+  --nc-safe-right: constant(safe-area-inset-right);
   --nc-safe-right: env(safe-area-inset-right, 0px);
+  --nc-safe-bottom: constant(safe-area-inset-bottom);
   --nc-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --nc-safe-left: constant(safe-area-inset-left);
   --nc-safe-left: env(safe-area-inset-left, 0px);
 }
 
@@ -16,9 +21,13 @@ html,
 body,
 #root {
   width: 100%;
+  height: 100vh;
   height: 100dvh;
+  min-height: 100vh;
   min-height: 100dvh;
+  min-height: -webkit-fill-available;
   overflow: hidden;
+  overflow: clip;
   overscroll-behavior: none;
 }
 
@@ -43,6 +52,17 @@ select {
 .nc-field select,
 .nc-field textarea {
   font-size: 16px;
+}
+
+.nc-field [data-glass-host] input,
+.nc-search-wrap [data-glass-host] input {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+  outline: none;
 }
 
 /* First screen: nickname join only. Unused Telegram splash surfaces never paint. */
@@ -79,12 +99,16 @@ html body .nc-orb-3 {
 html body .nc-shell {
   display: flex;
   width: 100%;
+  height: 100vh;
   height: 100dvh;
+  min-height: 100vh;
   min-height: 100dvh;
+  min-height: -webkit-fill-available;
   position: relative;
   overflow: hidden;
-  padding-left: var(--nc-safe-left);
-  padding-right: var(--nc-safe-right);
+  overflow: clip;
+  padding-left: var(--nc-safe-left, 0px);
+  padding-right: var(--nc-safe-right, 0px);
 }
 
 html body .nc-shell .nc-sidebar {
@@ -93,12 +117,14 @@ html body .nc-shell .nc-sidebar {
   flex-direction: column;
   height: 100%;
   min-height: 0;
+  overflow: visible;
 }
 
 html body .nc-shell .nc-sidebar-header {
-  padding-top: var(--nc-safe-top);
-  padding-left: max(14px, var(--nc-safe-left));
-  padding-right: max(14px, var(--nc-safe-right));
+  min-height: calc(56px + var(--nc-safe-top, 0px));
+  padding-top: var(--nc-safe-top, 0px);
+  padding-left: max(14px, var(--nc-safe-left, 0px));
+  padding-right: max(14px, var(--nc-safe-right, 0px));
 }
 
 html body .nc-shell .nc-pane-scroll {
@@ -106,28 +132,33 @@ html body .nc-shell .nc-pane-scroll {
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding-bottom: calc(var(--nc-tabbar-h) + 48px + var(--nc-safe-bottom));
+  padding-bottom: calc(var(--nc-tabbar-h) + var(--nc-tabbar-gap) + 24px + var(--nc-safe-bottom, 0px));
 }
 
-/* === WeChat-like 4-tab bottom bar: 聊天 / 通讯录 / 动态 / 我 === */
+/* === Floating liquid capsule: 聊天 / 通讯录 / 动态 / 我 === */
 .nc-shell .nc-sidebar .nc-nav-bar-wrap {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: max(10px, var(--nc-safe-bottom));
+  left: max(12px, var(--nc-safe-left, 0px));
+  right: max(12px, var(--nc-safe-right, 0px));
+  bottom: max(var(--nc-tabbar-gap), var(--nc-safe-bottom, 0px));
   z-index: 20;
   display: flex;
   justify-content: stretch;
   align-items: stretch;
   padding: 0;
+  overflow: visible;
   pointer-events: none;
   background: transparent;
   border: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 [data-theme='dark'] .nc-shell .nc-sidebar .nc-nav-bar-wrap {
-  background: color-mix(in srgb, var(--bg-sidebar, #111821) 94%, transparent);
-  border-top-color: var(--separator, rgba(255, 255, 255, 0.08));
+  background: transparent;
+  border: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .nc-shell .nc-nav-bar-wrap > div {
@@ -137,20 +168,22 @@ html body .nc-shell .nc-pane-scroll {
 }
 
 .nc-shell .nc-nav-bar-wrap [data-glass-host] {
-  height: auto !important;
-  border-radius: 999px !important;
-  background: transparent !important;
-  box-shadow: none !important;
+  min-height: var(--nc-tabbar-h);
+  height: var(--nc-tabbar-h);
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
 }
 
 .nc-shell .nc-nav-bar {
   grid-template-columns: repeat(4, 1fr);
-  height: 64px;
+  height: var(--nc-tabbar-h);
   border-radius: 999px;
 }
 
 .nc-shell .nc-nav-tab {
-  min-width: 0;
+  min-width: 44px;
+  min-height: 44px;
   gap: 2px;
 }
 
@@ -165,7 +198,8 @@ html body .nc-shell .nc-pane-scroll {
 }
 
 .nc-shell .nc-nav-bar-wrap [role='tab'] {
-  min-width: 0;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .nc-shell .nc-nav-bar-wrap [role='tab'] span:last-child {
@@ -246,11 +280,19 @@ html body .nc-mobile-back {
 
   html body .nc-shell.aux-open:not(.chat-open) .nc-nav-bar-wrap {
     position: absolute;
-    left: 12px;
-    right: 12px;
-    bottom: max(10px, var(--nc-safe-bottom));
+    left: max(12px, var(--nc-safe-left, 0px));
+    right: max(12px, var(--nc-safe-right, 0px));
+    bottom: max(10px, var(--nc-tabbar-gap, 10px), var(--nc-safe-bottom, 0px));
     z-index: 90;
     pointer-events: none;
+    background: transparent;
+    border: 0;
+  }
+
+  html body .nc-shell.aux-open:not(.chat-open) .nc-nav-bar-wrap > div,
+  html body .nc-shell.aux-open:not(.chat-open) .nc-nav-bar-wrap [data-glass-host],
+  html body .nc-shell.aux-open:not(.chat-open) .nc-nav-bar-wrap [role='tab'] {
+    pointer-events: auto;
   }
 
   html body .nc-shell.aux-open:not(.chat-open) .nc-stage-wrap {
@@ -262,6 +304,8 @@ html body .nc-mobile-back {
 
   html body .nc-mobile-back {
     display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
   }
 
   html body .nc-shell .nc-sidebar .nc-nav-bar-wrap {
@@ -274,7 +318,7 @@ html body .nc-mobile-back {
   }
 
   html body .nc-shell .nc-composer-dock {
-    padding-bottom: calc(8px + var(--nc-safe-bottom));
+    padding-bottom: calc(8px + var(--nc-safe-bottom, 0px));
   }
 
   html body .nc-shell .nc-drawer {
@@ -282,8 +326,25 @@ html body .nc-mobile-back {
     inset: 0;
     width: 100%;
     z-index: 50;
-    padding-top: var(--nc-safe-top);
-    padding-bottom: var(--nc-safe-bottom);
+    padding-top: var(--nc-safe-top, 0px);
+    padding-bottom: var(--nc-safe-bottom, 0px);
+  }
+}
+
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html,
+  body,
+  #root,
+  .nc-shell,
+  .nc-join-screen {
+    height: 100vh;
+    height: 100dvh;
+    min-height: -webkit-fill-available;
+  }
+
+  .nc-shell .nc-sidebar .nc-nav-bar-wrap,
+  .nc-shell.aux-open:not(.chat-open) .nc-nav-bar-wrap {
+    bottom: max(var(--nc-tabbar-gap), var(--nc-safe-bottom, 0px));
   }
 }
 
