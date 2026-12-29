@@ -5,6 +5,7 @@ import {
   Check,
   CheckCheck,
   Clock,
+  Eye,
   FileText,
   Forward,
   MoreHorizontal,
@@ -17,6 +18,7 @@ import { formatBytes, formatClock, getAvatarColor } from '../lib/utils';
 import { Avatar } from './Avatar';
 import { VoiceBubble } from './VoiceBubble';
 import type { ChatMessage, UserProfile } from '../types/chat';
+import '../styles/bubbles.css';
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -36,6 +38,37 @@ interface MessageBubbleProps {
   onToggleReaction: (msg: ChatMessage, emoji: string) => void;
   onOpenImage: (url: string, fileName: string) => void;
   currentUid: string;
+  onVotePoll?: (message: ChatMessage, optionId: string) => void;
+  onViewOnce?: (message: ChatMessage) => void;
+}
+
+const MENTION_RE = /(@[A-Za-z0-9_\u4e00-\u9fff.-]+)/g;
+
+function MentionAwareText({
+  text,
+  highlightQuery,
+}: {
+  text: string;
+  highlightQuery?: string;
+}) {
+  if (!/@[A-Za-z0-9_\u4e00-\u9fff.-]+/.test(text)) {
+    return <RichMessageText text={text} highlightQuery={highlightQuery} />;
+  }
+
+  const parts = text.split(MENTION_RE);
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.startsWith('@') && part.length > 1 ? (
+          <span key={`mn-${i}`} className="nc-mention">
+            {part}
+          </span>
+        ) : part ? (
+          <RichMessageText key={`tx-${i}`} text={part} highlightQuery={highlightQuery} />
+        ) : null
+      )}
+    </>
+  );
 }
 
 export function MessageBubble({
@@ -56,12 +89,31 @@ export function MessageBubble({
   onToggleReaction,
   onOpenImage,
   currentUid,
+  onVotePoll,
+  onViewOnce,
 }: MessageBubbleProps) {
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
+  const [viewOnceRevealed, setViewOnceRevealed] = useState(false);
+
+  useEffect(() => {
+    setViewOnceRevealed(false);
+    setMediaUrl(null);
+  }, [message.id]);
+
+  const viewedBy = message.viewedBy || [];
+  const viewOnceLocked =
+    !!message.viewOnce &&
+    message.type === 'image' &&
+    !message.deletedAt &&
+    !isOwn &&
+    !viewedBy.includes(currentUid) &&
+    !viewOnceRevealed;
 
   useEffect(() => {
     let active = true;
-    if (!message.mediaId || message.deletedAt || message.type === 'voice') return;
+    if (!message.mediaId || message.deletedAt || message.type === 'voice' || viewOnceLocked) {
+      return;
+    }
     fetchMediaDataUrl(message.conversationId, message.mediaId)
       .then((url) => {
         if (active) setMediaUrl(url);
@@ -70,14 +122,23 @@ export function MessageBubble({
     return () => {
       active = false;
     };
-  }, [message.conversationId, message.mediaId, message.deletedAt, message.type]);
+  }, [
+    message.conversationId,
+    message.mediaId,
+    message.deletedAt,
+    message.type,
+    viewOnceLocked,
+  ]);
 
   if (message.type === 'system') {
     return <div className="nc-system-pill">{message.content}</div>;
   }
 
   const isDeleted = !!message.deletedAt;
-  const isImageOnly = !isDeleted && message.type === 'image' && !message.content;
+  const isSticker = !isDeleted && message.type === 'sticker';
+  const isPoll = !isDeleted && message.type === 'poll';
+  const isImageOnly =
+    !isDeleted && message.type === 'image' && !message.content && !viewOnceLocked;
   const reactionEntries = Object.entries(message.reactions || {}).filter(
     ([, uids]) => Array.isArray(uids) && uids.length > 0
   );
@@ -97,6 +158,20 @@ export function MessageBubble({
   };
 
   const hasWideMeta = !!message.editedAt || message.isSilent || !!message.expiresAt;
+  const pollOptions = message.poll?.options || [];
+  const pollTotalVotes = pollOptions.reduce(
+    (sum, opt) => sum + (Array.isArray(opt.voterIds) ? opt.voterIds.length : 0),
+    0
+  );
+  const showTextContent =
+    !!message.content &&
+    message.type !== 'sticker' &&
+    !(isPoll && message.content === message.poll?.question);
+
+  const revealViewOnce = () => {
+    setViewOnceRevealed(true);
+    onViewOnce?.(message);
+  };
 
   return (
     <div
@@ -120,7 +195,9 @@ export function MessageBubble({
 
       <div className="nc-msg-stack">
         <div
-          className={`nc-bubble ${isImageOnly ? 'media-only' : ''}`}
+          className={`nc-bubble ${isImageOnly ? 'media-only' : ''} ${isSticker ? 'sticker' : ''} ${
+            isPoll ? 'poll' : ''
+          } ${viewOnceLocked ? 'view-once-locked' : ''}`}
           onDoubleClick={(e) => {
             if (isDeleted) return;
             if ((e.target as HTMLElement).closest('a,button,img,code')) return;
@@ -132,7 +209,7 @@ export function MessageBubble({
             onOpenContextMenu(e, message);
           }}
         >
-          {isLastInGroup && (
+          {isLastInGroup && !isSticker && (
             <svg className="nc-tail" viewBox="0 0 9 16" aria-hidden="true">
               {isOwn ? (
                 <path fill="currentColor" d="M0 0v16h8.5C4.2 14.3 1.4 9.5 0 0z" />
@@ -188,7 +265,57 @@ export function MessageBubble({
             </div>
           ) : (
             <>
-              {message.type === 'image' && (
+              {message.type === 'sticker' && (
+                <div className="nc-sticker" role="img" aria-label={message.content || '贴纸'}>
+                  {message.content || '🙂'}
+                </div>
+              )}
+
+              {message.type === 'poll' && (
+                <div className="nc-poll">
+                  <div className="nc-poll-question">
+                    {message.poll?.question || message.content || '投票'}
+                  </div>
+                  <div className="nc-poll-options">
+                    {pollOptions.map((opt) => {
+                      const votes = Array.isArray(opt.voterIds) ? opt.voterIds.length : 0;
+                      const mine = Array.isArray(opt.voterIds) && opt.voterIds.includes(currentUid);
+                      const pct = pollTotalVotes > 0 ? Math.round((votes / pollTotalVotes) * 100) : 0;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          className={`nc-poll-option ${mine ? 'mine' : ''}`}
+                          onClick={() => onVotePoll?.(message, opt.id)}
+                        >
+                          <span
+                            className="nc-poll-bar"
+                            style={{ width: `${pct}%` }}
+                            aria-hidden="true"
+                          />
+                          <span className="nc-poll-option-text">{opt.text}</span>
+                          <span className="nc-poll-count">{votes}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="nc-poll-total">{pollTotalVotes} 票</div>
+                  <span className={`nc-meta-spacer ${hasWideMeta ? 'wide' : ''}`} />
+                </div>
+              )}
+
+              {message.type === 'image' && viewOnceLocked && (
+                <button
+                  type="button"
+                  className="nc-view-once"
+                  onClick={revealViewOnce}
+                >
+                  <Eye size={18} />
+                  <span>点击查看</span>
+                </button>
+              )}
+
+              {message.type === 'image' && !viewOnceLocked && (
                 <div
                   className="nc-img-wrap"
                   onClick={() =>
@@ -243,9 +370,9 @@ export function MessageBubble({
                 />
               )}
 
-              {message.content && (
+              {showTextContent && (
                 <div className={`nc-bubble-text ${message.type === 'image' ? 'nc-img-caption' : ''}`}>
-                  <RichMessageText text={message.content} highlightQuery={searchQuery} />
+                  <MentionAwareText text={message.content} highlightQuery={searchQuery} />
                   <span className={`nc-meta-spacer ${hasWideMeta ? 'wide' : ''}`} />
                 </div>
               )}
@@ -254,7 +381,11 @@ export function MessageBubble({
             </>
           )}
 
-          <span className={`nc-bubble-meta ${isImageOnly ? 'on-image' : ''}`}>
+          <span
+            className={`nc-bubble-meta ${isImageOnly ? 'on-image' : ''} ${
+              isSticker ? 'on-sticker' : ''
+            }`}
+          >
             {!isDeleted && message.expiresAt && <Timer size={11} aria-label="阅后即焚" />}
             {!isDeleted && message.isSilent && <BellOff size={11} aria-label="静音" />}
             {!isDeleted && message.editedAt && <span>已编辑</span>}
