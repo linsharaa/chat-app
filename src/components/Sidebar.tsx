@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Archive,
+  ArchiveRestore,
   BellOff,
   Check,
   CheckCheck,
+  ChevronLeft,
   ChevronRight,
   Copy,
   FolderUp,
@@ -15,6 +18,7 @@ import {
   Plus,
   Search,
   Settings,
+  Star,
   Sun,
   UserPlus,
   Users,
@@ -26,6 +30,7 @@ import { GlassInput } from '@/components/liquid-glass/glass-input';
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import { GlassTabBar, GlassTabBarPanel } from '@/components/liquid-glass/glass-tab-bar';
 import { Switch } from '@/components/liquid-glass/controls/Switch';
+import { saveUserConvState } from '../lib/chatService';
 import { formatLastSeen, formatSidebarTime, tsToDate } from '../lib/utils';
 import type {
   Conversation,
@@ -34,6 +39,7 @@ import type {
   UserConvState,
   UserProfile,
 } from '../types/chat';
+import '../styles/chatlist.css';
 
 export type NavTab = 'contacts' | 'chats' | 'settings';
 
@@ -66,6 +72,8 @@ interface SidebarProps {
   onToggleTheme: () => void;
   onTogglePinConv: (convId: string, pinned: boolean) => void;
   onToggleMuteConv: (convId: string, muted: boolean) => void;
+  onToggleArchiveConv?: (convId: string, archived: boolean) => void;
+  starredCount?: number;
   onSaveSettings: (updates: {
     displayName: string;
     handle: string;
@@ -108,18 +116,22 @@ export function Sidebar({
   onToggleTheme,
   onTogglePinConv,
   onToggleMuteConv,
+  onToggleArchiveConv,
+  starredCount,
   onSaveSettings,
   onSignIn,
   onSignOut,
   onNotify,
 }: SidebarProps) {
   const [contactSort, setContactSort] = useState<'lastSeen' | 'name'>('lastSeen');
+  const [archiveOverrides, setArchiveOverrides] = useState<Record<string, boolean>>({});
   const [convMenu, setConvMenu] = useState<{
     x: number;
     y: number;
     convId: string;
     isPinned: boolean;
     isMuted: boolean;
+    isArchived: boolean;
   } | null>(null);
 
   const [editName, setEditName] = useState(currentUser?.displayName || '');
@@ -142,6 +154,46 @@ export function Sidebar({
   useEffect(() => {
     setEditSound(soundEnabled);
   }, [soundEnabled]);
+
+  useEffect(() => {
+    setArchiveOverrides((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const [convId, archived] of Object.entries(prev)) {
+        if (!!myConvStates[convId]?.isArchived === archived) {
+          delete next[convId];
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [myConvStates]);
+
+  const isConvArchived = (convId: string) => {
+    if (Object.prototype.hasOwnProperty.call(archiveOverrides, convId)) {
+      return archiveOverrides[convId];
+    }
+    return !!myConvStates[convId]?.isArchived;
+  };
+
+  const toggleArchiveConv = (convId: string, archived: boolean) => {
+    setArchiveOverrides((prev) => ({ ...prev, [convId]: archived }));
+    if (onToggleArchiveConv) {
+      onToggleArchiveConv(convId, archived);
+    } else if (currentUser) {
+      void saveUserConvState(currentUser.uid, convId, myConvStates[convId], {
+        isArchived: archived,
+      }).catch(() => {
+        setArchiveOverrides((prev) => {
+          const next = { ...prev };
+          delete next[convId];
+          return next;
+        });
+        onNotify('归档失败，请稍后重试');
+      });
+    }
+    onNotify(archived ? '已归档对话' : '已取消归档');
+  };
 
   const copyInviteLink = () => {
     if (!currentUser) return;
@@ -176,6 +228,18 @@ export function Sidebar({
         peerUid: null as string | null,
       };
     }
+    if (conv.type === 'channel') {
+      return {
+        title: conv.title || '频道',
+        tag: '频道',
+        subtitle: `${conv.memberIds.length} 人`,
+        photoURL: '',
+        online: false,
+        variant: 'group' as const,
+        seed: conv.id,
+        peerUid: null as string | null,
+      };
+    }
     const peerUid = conv.memberIds.find((id) => id !== currentUser?.uid) || currentUser?.uid || '';
     const peer = usersById[peerUid];
     const lastSeen = tsToDate(peer?.lastSeenAt);
@@ -199,22 +263,32 @@ export function Sidebar({
     return Math.max(0, (conv.messageSeq || 0) - readSeq);
   };
 
-  const totalUnreadChats = conversations.filter((c) => getUnread(c) > 0).length;
-  const totalUnreadCount = conversations.reduce((sum, c) => sum + getUnread(c), 0);
+  const inboxConvs = conversations.filter((c) => !isConvArchived(c.id));
+  const archivedConvs = conversations.filter((c) => isConvArchived(c.id));
+  const totalUnreadChats = inboxConvs.filter((c) => getUnread(c) > 0).length;
+  const totalUnreadCount = inboxConvs.reduce((sum, c) => sum + getUnread(c), 0);
+  const archivedUnreadCount = archivedConvs.reduce((sum, c) => sum + getUnread(c), 0);
   const hasRealPeers = conversations.some((c) => c.type !== 'saved');
 
   const filteredConvs = conversations
     .filter((conv) => {
       const st = myConvStates[conv.id];
       const unread = getUnread(conv);
+      const archived = isConvArchived(conv.id);
+      if (filter === 'archived') {
+        if (!archived) return false;
+      } else if (archived) {
+        return false;
+      }
       if (filter === 'unread' && unread <= 0) return false;
       if (filter === 'groups' && conv.type !== 'group') return false;
+      if (filter === 'channels' && conv.type !== 'channel') return false;
       if (filter === 'pinned' && !st?.isPinned) return false;
 
       if (searchText.trim()) {
         const q = searchText.trim().toLowerCase();
         const disp = resolveConvDisplay(conv);
-        const hay = `${disp.title} ${disp.subtitle} ${conv.lastMessageText}`.toLowerCase();
+        const hay = `${disp.title} ${disp.subtitle} ${disp.tag} ${conv.lastMessageText}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -331,13 +405,14 @@ export function Sidebar({
       )}
 
       {currentUser && navTab === 'chats' && (
-        <div className="nc-filter-wrap">
+        <div className="nc-filter-wrap nc-chatlist-filters">
           <GlassTabs<FilterTab>
             aria-label="筛选对话"
             surface="hybrid"
-            size="md"
+            size="sm"
             value={filter}
             onValueChange={onChangeFilter}
+            className="nc-chatlist-tabs"
             options={[
               { value: 'all', label: '全部' },
               {
@@ -346,7 +421,7 @@ export function Sidebar({
                   <span className="inline-flex items-center gap-1">
                     <span>未读</span>
                     {totalUnreadChats > 0 && (
-                      <span className="text-[11px] font-semibold opacity-70 tabular-nums">
+                      <span className="nc-chatlist-count">
                         {totalUnreadChats > 99 ? '99+' : totalUnreadChats}
                       </span>
                     )}
@@ -354,9 +429,30 @@ export function Sidebar({
                 ),
               },
               { value: 'groups', label: '群聊' },
+              { value: 'channels', label: '频道' },
               { value: 'pinned', label: '置顶' },
+              {
+                value: 'archived',
+                label: (
+                  <span className="inline-flex items-center gap-1">
+                    <span>归档</span>
+                    {archivedConvs.length > 0 && (
+                      <span className="nc-chatlist-count">
+                        {archivedConvs.length > 99 ? '99+' : archivedConvs.length}
+                      </span>
+                    )}
+                  </span>
+                ),
+              },
             ]}
           />
+        </div>
+      )}
+
+      {currentUser && navTab === 'chats' && typeof starredCount === 'number' && (
+        <div className="nc-starred-chip" title="收藏消息">
+          <Star size={13} />
+          <span>收藏 {starredCount > 99 ? '99+' : starredCount}</span>
         </div>
       )}
 
@@ -479,15 +575,69 @@ export function Sidebar({
         {/* === CHATS === */}
         {currentUser && navTab === 'chats' && (
           <div>
+            {filter === 'archived' && (
+              <button
+                type="button"
+                className="nc-row nc-archive-back"
+                onClick={() => onChangeFilter('all')}
+              >
+                <span className="nc-archive-icon">
+                  <ChevronLeft size={20} />
+                </span>
+                <div className="nc-row-body">
+                  <div className="nc-row-top">
+                    <div className="nc-row-title">已归档的聊天</div>
+                  </div>
+                  <div className="nc-row-preview">返回全部对话</div>
+                </div>
+              </button>
+            )}
+
+            {filter === 'all' && !searchText.trim() && archivedConvs.length > 0 && (
+              <button
+                type="button"
+                className="nc-row nc-archive-entry"
+                onClick={() => onChangeFilter('archived')}
+              >
+                <span className="nc-archive-icon">
+                  <Archive size={22} />
+                </span>
+                <div className="nc-row-body">
+                  <div className="nc-row-top">
+                    <div className="nc-row-title">已归档</div>
+                    <span
+                      className={`nc-archive-count ${archivedUnreadCount > 0 ? 'unread' : ''}`}
+                    >
+                      {archivedUnreadCount > 0
+                        ? archivedUnreadCount > 99
+                          ? '99+'
+                          : archivedUnreadCount
+                        : archivedConvs.length}
+                    </span>
+                  </div>
+                  <div className="nc-row-preview">
+                    {archivedConvs.length} 个对话已从聊天列表隐藏
+                  </div>
+                </div>
+              </button>
+            )}
+
             {filteredConvs.length === 0 ? (
               <div style={{ padding: '36px 20px', textAlign: 'center', fontSize: 13.5, color: 'var(--text-muted)' }}>
-                {searchText || filter !== 'all' ? '无结果' : '暂无对话'}
+                {searchText
+                  ? '无结果'
+                  : filter === 'archived'
+                    ? '暂无归档对话'
+                    : filter !== 'all'
+                      ? '无结果'
+                      : '暂无对话'}
               </div>
             ) : (
               filteredConvs.map((conv) => {
                 const disp = resolveConvDisplay(conv);
                 const st = myConvStates[conv.id];
                 const unread = getUnread(conv);
+                const archived = isConvArchived(conv.id);
                 const isTyping = !!peerTypingByConv[conv.id];
                 const isActive = conv.id === activeConvId;
                 const draft = !isActive && st?.draftText?.trim() ? st.draftText.trim() : '';
@@ -504,7 +654,7 @@ export function Sidebar({
                   <button
                     key={conv.id}
                     type="button"
-                    className={`nc-row ${isActive ? 'active' : ''}`}
+                    className={`nc-row ${isActive ? 'active' : ''} ${archived ? 'archived' : ''}`}
                     onClick={() => onSelectConv(conv.id)}
                     onContextMenu={(e) => {
                       e.preventDefault();
@@ -514,6 +664,7 @@ export function Sidebar({
                         convId: conv.id,
                         isPinned: !!st?.isPinned,
                         isMuted: !!st?.isMuted,
+                        isArchived: archived,
                       });
                     }}
                   >
@@ -530,6 +681,11 @@ export function Sidebar({
                       <div className="nc-row-top">
                         <div className="nc-row-title">
                           <span>{disp.title}</span>
+                          {disp.tag && (
+                            <span className={`nc-row-tag ${conv.type === 'channel' ? 'nc-channel-tag' : ''}`}>
+                              {disp.tag}
+                            </span>
+                          )}
                           {st?.isMuted && (
                             <BellOff
                               size={12}
@@ -857,7 +1013,7 @@ export function Sidebar({
             className="nc-ctx-menu"
             style={{
               left: Math.min(convMenu.x, window.innerWidth - 200),
-              top: Math.min(convMenu.y, window.innerHeight - 120),
+              top: Math.min(convMenu.y, window.innerHeight - 168),
             }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -870,7 +1026,7 @@ export function Sidebar({
               }}
             >
               <Pin size={15} />
-              <span>{convMenu.isPinned ? '取消置顶' : '置顶对话'}</span>
+              <span>{convMenu.isPinned ? '取消置顶' : '置顶'}</span>
             </button>
             <button
               type="button"
@@ -881,7 +1037,18 @@ export function Sidebar({
               }}
             >
               <BellOff size={15} />
-              <span>{convMenu.isMuted ? '取消静音' : '静音通知'}</span>
+              <span>{convMenu.isMuted ? '取消静音' : '静音'}</span>
+            </button>
+            <button
+              type="button"
+              className="nc-ctx-item"
+              onClick={() => {
+                toggleArchiveConv(convMenu.convId, !convMenu.isArchived);
+                setConvMenu(null);
+              }}
+            >
+              {convMenu.isArchived ? <ArchiveRestore size={15} /> : <Archive size={15} />}
+              <span>{convMenu.isArchived ? '取消归档' : '归档'}</span>
             </button>
           </div>
         </div>
