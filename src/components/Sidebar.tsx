@@ -4,6 +4,7 @@ import {
   Check,
   CheckCheck,
   ChevronRight,
+  Compass,
   Copy,
   FolderUp,
   ListFilter,
@@ -14,8 +15,8 @@ import {
   Pin,
   Plus,
   Search,
-  Settings,
   Sun,
+  User,
   UserPlus,
   Users,
   X,
@@ -35,7 +36,7 @@ import type {
   UserProfile,
 } from '../types/chat';
 
-export type NavTab = 'contacts' | 'chats' | 'settings';
+export type NavTab = 'contacts' | 'chats' | 'moments' | 'settings';
 
 interface SidebarProps {
   currentUser: UserProfile | null;
@@ -779,7 +780,7 @@ export function Sidebar({
         )}
       </div>
 
-      {/* === Real WebGL2 Liquid Glass 3-Tab Bottom Bar === */}
+      {/* === WeChat-like 4-tab bottom bar: 聊天 / 通讯录 / 动态 / 我 === */}
       <nav className="nc-nav-bar-wrap" aria-label="主导航">
         <GlassTabBar<NavTab>
           aria-label="主导航"
@@ -790,19 +791,10 @@ export function Sidebar({
           className="pointer-events-auto"
           style={{
             width: '100%',
-            maxWidth: 336,
+            maxWidth: '100%',
             ['--tab-bar-accent' as string]: theme === 'dark' ? '#2f95ff' : '#007aff',
           }}
           items={[
-            {
-              value: 'contacts',
-              label: '联系人',
-              icon: (
-                <span className="relative flex size-full items-center justify-center">
-                  <Users size={23} strokeWidth={navTab === 'contacts' ? 2.15 : 1.85} />
-                </span>
-              ),
-            },
             {
               value: 'chats',
               label: '聊天',
@@ -822,24 +814,45 @@ export function Sidebar({
               ),
             },
             {
-              value: 'settings',
-              label: '设置',
+              value: 'contacts',
+              label: '通讯录',
               icon: (
                 <span className="relative flex size-full items-center justify-center">
-                  <Settings size={23} strokeWidth={navTab === 'settings' ? 2.15 : 1.85} />
+                  <Users size={23} strokeWidth={navTab === 'contacts' ? 2.15 : 1.85} />
+                </span>
+              ),
+            },
+            {
+              value: 'moments',
+              label: '动态',
+              icon: (
+                <span className="relative flex size-full items-center justify-center">
+                  <Compass size={23} strokeWidth={navTab === 'moments' ? 2.15 : 1.85} />
+                </span>
+              ),
+            },
+            {
+              value: 'settings',
+              label: '我',
+              icon: (
+                <span className="relative flex size-full items-center justify-center">
+                  <User size={23} strokeWidth={navTab === 'settings' ? 2.15 : 1.85} />
                 </span>
               ),
             },
           ]}
         >
-          <GlassTabBarPanel value="contacts" className="sr-only">
-            联系人
-          </GlassTabBarPanel>
           <GlassTabBarPanel value="chats" className="sr-only">
             聊天
           </GlassTabBarPanel>
+          <GlassTabBarPanel value="contacts" className="sr-only">
+            通讯录
+          </GlassTabBarPanel>
+          <GlassTabBarPanel value="moments" className="sr-only">
+            动态
+          </GlassTabBarPanel>
           <GlassTabBarPanel value="settings" className="sr-only">
-            设置
+            我
           </GlassTabBarPanel>
         </GlassTabBar>
       </nav>

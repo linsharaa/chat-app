@@ -1,3 +1,5 @@
+@import './shell.css';
+
 :root {
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display',
     'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
@@ -285,7 +287,7 @@
   border: none;
   outline: none;
   background: transparent;
-  font-size: 14px;
+  font-size: 16px;
   color: var(--text-primary);
 }
 
@@ -542,13 +544,13 @@
   background: var(--unread-muted);
 }
 
-/* === Clean 3-Tab Bottom Navigation Bar (Contacts / Chats / Settings) === */
+/* === Bottom Navigation Bar (聊天 / 通讯录 / 动态 / 我) === */
 .nc-nav-bar-wrap {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 8px 18px calc(14px + env(safe-area-inset-bottom));
+  padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
   pointer-events: none;
   z-index: 8;
   background: linear-gradient(180deg, transparent 0%, var(--bg-sidebar) 88%);
@@ -565,7 +567,7 @@
   -webkit-backdrop-filter: blur(26px) saturate(185%);
   box-shadow: var(--glass-shadow);
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 3px;
 }
 
@@ -893,7 +895,7 @@
   border: 1px solid var(--border);
   background: var(--bg-surface);
   padding: 0 11px;
-  font-size: 13.5px;
+  font-size: 16px;
   outline: none;
 }
 
@@ -1959,7 +1961,7 @@
   border: 1px solid var(--border);
   background: var(--bg-app);
   padding: 0 12px;
-  font-size: 14px;
+  font-size: 16px;
   outline: none;
 }
 
