@@ -1,0 +1,102 @@
+/* Telegram / WeChat style global search */
+
+.nc-search-modal {
+  max-width: 520px;
+}
+
+.nc-search-head {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nc-search-body {
+  gap: 12px;
+}
+
+.nc-search-section-title {
+  margin-bottom: 6px;
+}
+
+.nc-search-empty,
+.nc-search-status {
+  font-size: 13px;
+  color: var(--text-muted);
+  padding: 4px 8px;
+}
+
+.nc-search-error {
+  color: var(--danger);
+}
+
+.nc-search-conv-title {
+  font-weight: 500;
+}
+
+.nc-search-handle {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-left: auto;
+}
+
+.nc-search-local-msg {
+  align-items: flex-start;
+}
+
+.nc-search-hit {
+  align-items: flex-start;
+  gap: 10px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.nc-search-hit-main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nc-search-hit-title {
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nc-search-snippet {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.nc-search-hit-convid {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nc-search-mark {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
+[data-theme='dark'] .nc-search-mark {
+  background: var(--accent-soft);
+  color: var(--accent);
+}

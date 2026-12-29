@@ -15,7 +15,9 @@ import { GlassInput } from '@/components/liquid-glass/glass-input';
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import { Switch } from '@/components/liquid-glass/controls/Switch';
 import { findUserByHandle } from '../lib/chatService';
+import { searchMessages } from '../lib/plusApi';
 import type { ChatMessage, Conversation, UserProfile } from '../types/chat';
+import '../styles/search.css';
 
 /* === New Chat / Group Modal === */
 export function NewChatModal({
@@ -497,6 +499,56 @@ export function ForwardModal({
 }
 
 /* === Global Command Search (⌘K) === */
+type RemoteSearchHit = {
+  conversationId: string;
+  messageId: string;
+  snippet: string;
+};
+
+function conversationTitle(
+  conv: Conversation | undefined,
+  currentUid: string,
+  usersById: Record<string, UserProfile>
+): string {
+  if (!conv) return '会话';
+  if (conv.type === 'saved') return '文件助手';
+  if (conv.type === 'group' || conv.type === 'channel') return conv.title || (conv.type === 'channel' ? '频道' : '群聊');
+  const peerUid = conv.memberIds.find((id) => id !== currentUid);
+  const peer = peerUid ? usersById[peerUid] : undefined;
+  return peer?.displayName || '联系人';
+}
+
+function parseRemoteHit(hit: { conversationId: string; message: unknown }): RemoteSearchHit | null {
+  if (!hit?.conversationId || !hit.message || typeof hit.message !== 'object') return null;
+  const msg = hit.message as Partial<ChatMessage>;
+  const messageId = typeof msg.id === 'string' ? msg.id : '';
+  if (!messageId) return null;
+  const content = typeof msg.content === 'string' ? msg.content.trim() : '';
+  const fileName =
+    msg.mediaMeta && typeof msg.mediaMeta.fileName === 'string' ? msg.mediaMeta.fileName.trim() : '';
+  return {
+    conversationId: hit.conversationId,
+    messageId,
+    snippet: content || fileName || '（无文本）',
+  };
+}
+
+function highlightSnippet(text: string, needle: string): React.ReactNode {
+  const q = needle.trim();
+  if (!q) return text;
+  const lower = text.toLowerCase();
+  const target = q.toLowerCase();
+  const idx = lower.indexOf(target);
+  if (idx < 0) return text;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <mark className="nc-search-mark">{text.slice(idx, idx + q.length)}</mark>
+      {text.slice(idx + q.length)}
+    </>
+  );
+}
+
 export function CommandSearchModal({
   currentUid,
   conversations,
@@ -506,6 +558,7 @@ export function CommandSearchModal({
   onSelectConv,
   onStartDirect,
   onJumpMessage,
+  onJumpRemoteMessage,
 }: {
   currentUid: string;
   conversations: Conversation[];
@@ -515,8 +568,12 @@ export function CommandSearchModal({
   onSelectConv: (convId: string) => void;
   onStartDirect: (peerUid: string) => Promise<void>;
   onJumpMessage: (msgId: string) => void;
+  onJumpRemoteMessage?: (conversationId: string, messageId: string) => void;
 }) {
   const [q, setQ] = useState('');
+  const [remoteHits, setRemoteHits] = useState<RemoteSearchHit[]>([]);
+  const [remoteBusy, setRemoteBusy] = useState(false);
+  const [remoteError, setRemoteError] = useState('');
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -526,13 +583,54 @@ export function CommandSearchModal({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const query = q.trim().toLowerCase().replace(/^@/, '');
+  const rawQuery = q.trim();
+  const query = rawQuery.toLowerCase().replace(/^@/, '');
+
+  useEffect(() => {
+    if (rawQuery.length < 1) {
+      setRemoteHits([]);
+      setRemoteBusy(false);
+      setRemoteError('');
+      return;
+    }
+
+    let cancelled = false;
+    setRemoteBusy(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const data = await searchMessages(rawQuery);
+        if (cancelled) return;
+        const next: RemoteSearchHit[] = [];
+        for (const hit of data.hits || []) {
+          const parsed = parseRemoteHit(hit);
+          if (parsed) next.push(parsed);
+        }
+        setRemoteHits(next);
+        setRemoteError('');
+      } catch (err) {
+        if (cancelled) return;
+        setRemoteHits([]);
+        setRemoteError(err instanceof Error ? err.message : '搜索失败');
+      } finally {
+        if (!cancelled) setRemoteBusy(false);
+      }
+    }, 180);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [rawQuery]);
 
   const matchedConvs = conversations.filter((c) => {
     const peerUid = c.type === 'direct' ? c.memberIds.find((id) => id !== currentUid) : undefined;
     const peer = peerUid ? usersById[peerUid] : undefined;
     const label =
-      c.type === 'saved' ? '文件助手 saved' : c.type === 'group' ? c.title : `${peer?.displayName || ''} ${peer?.handle || ''}`;
+      c.type === 'saved'
+        ? '文件助手 saved'
+        : c.type === 'group' || c.type === 'channel'
+          ? c.title
+          : `${peer?.displayName || ''} ${peer?.handle || ''}`;
     return !query || `${label} ${c.lastMessageText}`.toLowerCase().includes(query);
   });
 
@@ -550,10 +648,21 @@ export function CommandSearchModal({
         .reverse()
     : [];
 
+  const convById = new Map(conversations.map((c) => [c.id, c]));
+
+  const jumpRemoteHit = (hit: RemoteSearchHit) => {
+    if (onJumpRemoteMessage) {
+      onJumpRemoteMessage(hit.conversationId, hit.messageId);
+    } else {
+      onSelectConv(hit.conversationId);
+    }
+    onClose();
+  };
+
   return (
     <div className="nc-modal-backdrop" onClick={onClose}>
-      <div className="nc-modal" style={{ maxWidth: 500 }} onClick={(e) => e.stopPropagation()}>
-        <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 10 }}>
+      <div className="nc-modal nc-search-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="nc-search-head">
           <GlassInput
             autoFocus
             size="md"
@@ -561,7 +670,7 @@ export function CommandSearchModal({
             value={q}
             onValueChange={setQ}
             start={<Search />}
-            placeholder="搜索"
+            placeholder="搜索会话、联系人和消息"
             clearLabel="清除"
             className="min-w-0 flex-1 !w-auto"
           />
@@ -570,22 +679,17 @@ export function CommandSearchModal({
           </GlassButton>
         </div>
 
-        <div className="nc-modal-body" style={{ gap: 10 }}>
+        <div className="nc-modal-body nc-search-body">
           <div>
-            <div className="nc-section-title" style={{ marginBottom: 6 }}>会话</div>
+            <div className="nc-section-title nc-search-section-title">会话</div>
             {matchedConvs.length === 0 ? (
-              <div style={{ fontSize: 13, color: 'var(--text-muted)', padding: '4px 8px' }}>无结果</div>
+              <div className="nc-search-empty">无结果</div>
             ) : (
               matchedConvs.slice(0, 6).map((conv) => {
                 const peerUid =
                   conv.type === 'direct' ? conv.memberIds.find((id) => id !== currentUid) : undefined;
                 const peer = peerUid ? usersById[peerUid] : undefined;
-                const title =
-                  conv.type === 'saved'
-                    ? '文件助手'
-                    : conv.type === 'group'
-                      ? conv.title || '群聊'
-                      : peer?.displayName || '联系人';
+                const title = conversationTitle(conv, currentUid, usersById);
                 return (
                   <button
                     key={conv.id}
@@ -601,9 +705,15 @@ export function CommandSearchModal({
                       photoURL={peer?.photoURL}
                       seed={peerUid || conv.id}
                       size={30}
-                      variant={conv.type === 'saved' ? 'saved' : conv.type === 'group' ? 'group' : 'user'}
+                      variant={
+                        conv.type === 'saved'
+                          ? 'saved'
+                          : conv.type === 'group' || conv.type === 'channel'
+                            ? 'group'
+                            : 'user'
+                      }
                     />
-                    <span style={{ fontWeight: 500 }}>{title}</span>
+                    <span className="nc-search-conv-title">{title}</span>
                   </button>
                 );
               })
@@ -612,7 +722,7 @@ export function CommandSearchModal({
 
           {matchedUsers.length > 0 && (
             <div>
-              <div className="nc-section-title" style={{ marginBottom: 6 }}>联系人</div>
+              <div className="nc-section-title nc-search-section-title">联系人</div>
               {matchedUsers.slice(0, 5).map((u) => (
                 <button
                   key={u.uid}
@@ -625,9 +735,7 @@ export function CommandSearchModal({
                 >
                   <Avatar name={u.displayName} photoURL={u.photoURL} seed={u.uid} size={30} />
                   <span>{u.displayName}</span>
-                  <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 'auto' }}>
-                    @{u.handle}
-                  </span>
+                  <span className="nc-search-handle">@{u.handle}</span>
                 </button>
               ))}
             </div>
@@ -635,22 +743,67 @@ export function CommandSearchModal({
 
           {matchedMsgs.length > 0 && (
             <div>
-              <div className="nc-section-title" style={{ marginBottom: 6 }}>当前会话消息</div>
+              <div className="nc-section-title nc-search-section-title">当前会话消息</div>
               {matchedMsgs.map((m) => (
                 <button
                   key={m.id}
                   type="button"
-                  className="nc-ctx-item"
+                  className="nc-ctx-item nc-search-local-msg"
                   onClick={() => {
                     onJumpMessage(m.id);
                     onClose();
                   }}
                 >
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {m.content}
-                  </span>
+                  <span className="nc-search-snippet">{highlightSnippet(m.content, rawQuery)}</span>
                 </button>
               ))}
+            </div>
+          )}
+
+          {rawQuery.length >= 1 && (
+            <div>
+              <div className="nc-section-title nc-search-section-title">消息</div>
+              {remoteBusy && remoteHits.length === 0 && !remoteError ? (
+                <div className="nc-search-status">正在搜索消息…</div>
+              ) : null}
+              {remoteError ? <div className="nc-search-status nc-search-error">{remoteError}</div> : null}
+              {!remoteBusy && !remoteError && remoteHits.length === 0 ? (
+                <div className="nc-search-empty">无匹配消息</div>
+              ) : null}
+              {remoteHits.map((hit) => {
+                const conv = convById.get(hit.conversationId);
+                const title = conversationTitle(conv, currentUid, usersById);
+                const peerUid =
+                  conv?.type === 'direct' ? conv.memberIds.find((id) => id !== currentUid) : undefined;
+                const peer = peerUid ? usersById[peerUid] : undefined;
+                return (
+                  <button
+                    key={`${hit.conversationId}:${hit.messageId}`}
+                    type="button"
+                    className="nc-ctx-item nc-search-hit"
+                    onClick={() => jumpRemoteHit(hit)}
+                  >
+                    <Avatar
+                      name={title}
+                      photoURL={peer?.photoURL}
+                      seed={peerUid || hit.conversationId}
+                      size={32}
+                      variant={
+                        conv?.type === 'saved'
+                          ? 'saved'
+                          : conv?.type === 'group' || conv?.type === 'channel'
+                            ? 'group'
+                            : 'user'
+                      }
+                    />
+                    <span className="nc-search-hit-main">
+                      <span className="nc-search-hit-title">{title}</span>
+                      <span className="nc-search-snippet">{highlightSnippet(hit.snippet, rawQuery)}</span>
+                      <span className="nc-search-hit-convid">{hit.conversationId}</span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
