@@ -1,5 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUp, BellOff, Check, Mic, Paperclip, Smile, Trash2, X } from 'lucide-react';
+import {
+  ArrowUp,
+  BellOff,
+  Check,
+  EyeOff,
+  Mic,
+  Paperclip,
+  Smile,
+  Sticker,
+  Trash2,
+  Vote,
+  X,
+} from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { prepareFileAttachment, type PreparedMedia } from '../lib/media';
 import {
@@ -9,6 +21,7 @@ import {
 } from '../lib/voiceRecorder';
 import { formatBytes, formatDuration } from '../lib/utils';
 import type { ChatMessage, ReplyPreview } from '../types/chat';
+import '../styles/composer.css';
 
 const COMMON_EMOJIS = [
   '😀', '😄', '😁', '😂', '🤣', '😊', '😍', '🥰',
@@ -20,6 +33,13 @@ const COMMON_EMOJIS = [
   '👀', '🫡', '🫠', '🤩', '🥳', '🥺', '🤗', '🤭',
   '💬', '📎', '📷', '🎧', '💻', '⏰', '📍', '💡',
 ];
+
+const STICKERS = [
+  '😀', '😂', '🥰', '😎', '😭', '😡', '👍', '🙏',
+  '🎉', '🔥', '❤️', '🌹', '🍀', '⭐', '💯', '🤝',
+];
+
+type ComposerPanel = 'emoji' | 'sticker' | 'poll' | null;
 
 interface ComposerProps {
   value: string;
@@ -33,12 +53,20 @@ interface ComposerProps {
     type: 'image' | 'file' | 'voice',
     caption: string,
     media: PreparedMedia,
-    isSilent: boolean
+    isSilent: boolean,
+    viewOnce?: boolean
   ) => Promise<void>;
   onEditLastOwnMessage: () => void;
   onTyping: () => void;
   onError: (msg: string) => void;
   disabled?: boolean;
+  onSendSticker?: (sticker: string, isSilent: boolean) => Promise<void> | void;
+  onSendPoll?: (question: string, options: string[], isSilent: boolean) => Promise<void> | void;
+  onSendViewOnceImage?: (
+    caption: string,
+    media: PreparedMedia,
+    isSilent: boolean
+  ) => Promise<void> | void;
 }
 
 export function Composer({
@@ -54,6 +82,9 @@ export function Composer({
   onTyping,
   onError,
   disabled,
+  onSendSticker,
+  onSendPoll,
+  onSendViewOnceImage,
 }: ComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -65,11 +96,20 @@ export function Composer({
     prepared: PreparedMedia;
   } | null>(null);
   const [silentMode, setSilentMode] = useState(false);
-  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [panel, setPanel] = useState<ComposerPanel>(null);
+  const [viewOnce, setViewOnce] = useState(false);
+  const [pollQuestion, setPollQuestion] = useState('');
+  const [pollOptions, setPollOptions] = useState(['', '']);
   const [recording, setRecording] = useState(false);
   const [recElapsed, setRecElapsed] = useState(0);
   const [recBars, setRecBars] = useState<number[]>(Array(18).fill(0.2));
   const [sending, setSending] = useState(false);
+
+  const panelOpen = panel !== null;
+  const pollReady =
+    pollQuestion.trim().length > 0 &&
+    pollOptions.map((opt) => opt.trim()).filter(Boolean).length >= 2 &&
+    pollOptions.every((opt) => opt.trim().length > 0);
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -85,14 +125,20 @@ export function Composer({
   }, [replyTo, editingMessage]);
 
   useEffect(() => {
-    if (!emojiOpen) return;
+    if (!pendingFile || pendingFile.kind !== 'image') {
+      setViewOnce(false);
+    }
+  }, [pendingFile]);
+
+  useEffect(() => {
+    if (!panelOpen) return;
     const onOutside = (e: MouseEvent) => {
       if (emojiWrapRef.current && !emojiWrapRef.current.contains(e.target as Node)) {
-        setEmojiOpen(false);
+        setPanel(null);
       }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setEmojiOpen(false);
+      if (e.key === 'Escape') setPanel(null);
     };
     document.addEventListener('mousedown', onOutside);
     window.addEventListener('keydown', onKey);
@@ -100,13 +146,22 @@ export function Composer({
       document.removeEventListener('mousedown', onOutside);
       window.removeEventListener('keydown', onKey);
     };
-  }, [emojiOpen]);
+  }, [panelOpen]);
+
+  const closePanel = () => setPanel(null);
+
+  const resetPoll = () => {
+    setPollQuestion('');
+    setPollOptions(['', '']);
+  };
 
   const handleAttachFile = async (file: File) => {
     try {
       const prepared = await prepareFileAttachment(file);
       const kind = file.type.startsWith('image/') ? 'image' : 'file';
       setPendingFile({ kind, prepared });
+      setViewOnce(false);
+      closePanel();
       textareaRef.current?.focus();
     } catch (err) {
       onError(err instanceof Error ? err.message : '附件处理失败');
@@ -130,15 +185,77 @@ export function Composer({
     });
   };
 
+  const sendSticker = async (sticker: string) => {
+    if (sending || disabled) return;
+    const isSilent = silentMode;
+    try {
+      setSending(true);
+      closePanel();
+      if (onSendSticker) {
+        await onSendSticker(sticker, isSilent);
+      } else {
+        await onSendText(sticker, isSilent);
+      }
+      setSilentMode(false);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : '贴纸发送失败');
+    } finally {
+      setSending(false);
+      textareaRef.current?.focus();
+    }
+  };
+
+  const sendPoll = async () => {
+    if (sending || disabled) return;
+    const question = pollQuestion.trim();
+    const options = pollOptions.map((opt) => opt.trim()).filter(Boolean);
+    if (!question) {
+      onError('请填写投票问题');
+      return;
+    }
+    if (options.length < 2) {
+      onError('投票至少需要两个选项');
+      return;
+    }
+    if (options.length > 4) {
+      onError('投票最多四个选项');
+      return;
+    }
+    const isSilent = silentMode;
+    try {
+      setSending(true);
+      if (onSendPoll) {
+        await onSendPoll(question, options, isSilent);
+      } else {
+        onError('当前会话暂不支持发起投票');
+        return;
+      }
+      resetPoll();
+      closePanel();
+      setSilentMode(false);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : '投票发送失败');
+    } finally {
+      setSending(false);
+      textareaRef.current?.focus();
+    }
+  };
+
   const submit = async (forceSilent = false) => {
     if (sending || disabled) return;
     const isSilent = forceSilent || silentMode;
     try {
       setSending(true);
-      setEmojiOpen(false);
+      closePanel();
       if (pendingFile) {
-        await onSendMedia(pendingFile.kind, value, pendingFile.prepared, isSilent);
+        const once = pendingFile.kind === 'image' && viewOnce;
+        if (once && onSendViewOnceImage) {
+          await onSendViewOnceImage(value, pendingFile.prepared, isSilent);
+        } else {
+          await onSendMedia(pendingFile.kind, value, pendingFile.prepared, isSilent, once);
+        }
         setPendingFile(null);
+        setViewOnce(false);
         onChange('');
         setSilentMode(false);
         return;
@@ -162,7 +279,7 @@ export function Composer({
       return;
     }
     if (e.key === 'Escape') {
-      if (emojiOpen) setEmojiOpen(false);
+      if (panelOpen) closePanel();
       else if (editingMessage) onCancelEdit();
       else if (replyTo) onCancelReply();
       else if (pendingFile) setPendingFile(null);
@@ -261,20 +378,137 @@ export function Composer({
         }}
       />
 
-      {emojiOpen && (
-        <div className="nc-emoji-popover" role="dialog" aria-label="选择表情">
-          <div className="nc-emoji-grid">
-            {COMMON_EMOJIS.map((emoji) => (
+      {panel && (
+        <div
+          className={`nc-composer-panel ${panel === 'poll' ? 'nc-poll-panel' : ''}`}
+          role="dialog"
+          aria-label={panel === 'sticker' ? '选择贴纸' : panel === 'poll' ? '发起投票' : '选择表情'}
+        >
+          <div className="nc-composer-tabs">
+            <button
+              type="button"
+              className={`nc-composer-tab ${panel === 'emoji' ? 'active' : ''}`}
+              onClick={() => setPanel('emoji')}
+            >
+              表情
+            </button>
+            <button
+              type="button"
+              className={`nc-composer-tab ${panel === 'sticker' ? 'active' : ''}`}
+              onClick={() => setPanel('sticker')}
+            >
+              贴纸
+            </button>
+            {!editingMessage && (
               <button
-                key={emoji}
                 type="button"
-                className="nc-emoji-cell"
-                onClick={() => insertEmoji(emoji)}
+                className={`nc-composer-tab ${panel === 'poll' ? 'active' : ''}`}
+                onClick={() => setPanel('poll')}
               >
-                {emoji}
+                投票
               </button>
-            ))}
+            )}
           </div>
+          {panel === 'emoji' && (
+            <div className="nc-emoji-grid">
+              {COMMON_EMOJIS.map((emoji) => (
+                <button
+                  key={emoji}
+                  type="button"
+                  className="nc-emoji-cell"
+                  onClick={() => insertEmoji(emoji)}
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+          )}
+          {panel === 'sticker' && (
+            <div className="nc-sticker-grid">
+              {STICKERS.map((sticker) => (
+                <button
+                  key={sticker}
+                  type="button"
+                  className="nc-sticker-cell"
+                  onClick={() => sendSticker(sticker)}
+                  aria-label={`发送贴纸 ${sticker}`}
+                >
+                  {sticker}
+                </button>
+              ))}
+            </div>
+          )}
+          {panel === 'poll' && (
+            <>
+              <div className="nc-poll-title">发起投票</div>
+              <label className="nc-poll-label" htmlFor="nc-poll-question">
+                投票问题
+              </label>
+              <input
+                id="nc-poll-question"
+                className="nc-poll-input"
+                value={pollQuestion}
+                maxLength={120}
+                placeholder="想问大家什么？"
+                onChange={(e) => setPollQuestion(e.target.value)}
+              />
+              <div className="nc-poll-label">选项（2–4 个）</div>
+              {pollOptions.map((opt, idx) => (
+                <div className="nc-poll-option-row" key={idx}>
+                  <input
+                    className="nc-poll-input"
+                    value={opt}
+                    maxLength={60}
+                    placeholder={`选项 ${idx + 1}`}
+                    onChange={(e) => {
+                      const next = [...pollOptions];
+                      next[idx] = e.target.value;
+                      setPollOptions(next);
+                    }}
+                  />
+                  {pollOptions.length > 2 && (
+                    <button
+                      type="button"
+                      className="nc-poll-remove"
+                      aria-label={`删除选项 ${idx + 1}`}
+                      onClick={() => setPollOptions(pollOptions.filter((_, i) => i !== idx))}
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                </div>
+              ))}
+              {pollOptions.length < 4 && (
+                <button
+                  type="button"
+                  className="nc-poll-add"
+                  onClick={() => setPollOptions([...pollOptions, ''])}
+                >
+                  添加选项
+                </button>
+              )}
+              <div className="nc-poll-actions">
+                <button
+                  type="button"
+                  className="nc-poll-btn ghost"
+                  onClick={() => {
+                    resetPoll();
+                    closePanel();
+                  }}
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  className="nc-poll-btn primary"
+                  disabled={!pollReady || sending}
+                  onClick={() => sendPoll()}
+                >
+                  发送投票
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
 
@@ -338,14 +572,32 @@ export function Composer({
                 </div>
               </div>
             </div>
-            <GlassButton
-              size="sm"
-              className="w-8 !px-0"
-              onClick={() => setPendingFile(null)}
-              aria-label="移除附件"
-            >
-              <X />
-            </GlassButton>
+            <div className="nc-composer-banner-actions">
+              {pendingFile.kind === 'image' && (
+                <button
+                  type="button"
+                  className={`nc-view-once ${viewOnce ? 'active' : ''}`}
+                  onClick={() => setViewOnce((v) => !v)}
+                  aria-pressed={viewOnce}
+                  title="仅看一次"
+                  aria-label="仅看一次"
+                >
+                  <EyeOff size={13} />
+                  <span className="nc-view-once-label">仅看一次</span>
+                </button>
+              )}
+              <GlassButton
+                size="sm"
+                className="w-8 !px-0"
+                onClick={() => {
+                  setPendingFile(null);
+                  setViewOnce(false);
+                }}
+                aria-label="移除附件"
+              >
+                <X />
+              </GlassButton>
+            </div>
           </div>
         )}
 
@@ -376,13 +628,37 @@ export function Composer({
             <>
               <button
                 type="button"
-                className={`nc-icon-btn ${emojiOpen ? 'active' : ''}`}
-                onClick={() => setEmojiOpen((o) => !o)}
+                className={`nc-icon-btn ${panel === 'emoji' ? 'active' : ''}`}
+                onClick={() => setPanel((cur) => (cur ? null : 'emoji'))}
                 title="表情"
                 aria-label="表情"
               >
                 <Smile size={20} />
               </button>
+
+              {!editingMessage && (
+                <button
+                  type="button"
+                  className={`nc-icon-btn nc-composer-extra ${panel === 'sticker' ? 'active' : ''}`}
+                  onClick={() => setPanel((cur) => (cur === 'sticker' ? null : 'sticker'))}
+                  title="贴纸"
+                  aria-label="贴纸"
+                >
+                  <Sticker size={18} />
+                </button>
+              )}
+
+              {!editingMessage && (
+                <button
+                  type="button"
+                  className={`nc-icon-btn nc-composer-extra ${panel === 'poll' ? 'active' : ''}`}
+                  onClick={() => setPanel((cur) => (cur === 'poll' ? null : 'poll'))}
+                  title="投票"
+                  aria-label="投票"
+                >
+                  <Vote size={18} />
+                </button>
+              )}
 
               <textarea
                 ref={textareaRef}
