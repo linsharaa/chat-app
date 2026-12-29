@@ -46,7 +46,7 @@ export function ChatHeaderActions(props: {
       )}
 
       {showCalls && (
-        <GlassButtonGroup size="md" aria-label="通话">
+        <GlassButtonGroup size="lg" surface="liquid" aria-label="通话">
           <GlassButtonGroupItem
             aria-label="语音通话"
             title="语音通话"
@@ -68,7 +68,7 @@ export function ChatHeaderActions(props: {
         </GlassButtonGroup>
       )}
 
-      <GlassButtonGroup size="md" aria-label="对话操作">
+      <GlassButtonGroup size="lg" surface="liquid" aria-label="对话操作">
         <GlassButtonGroupItem
           aria-label="搜索"
           title="搜索"

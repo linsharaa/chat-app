@@ -1,10 +1,83 @@
-/* Extra message types: sticker, poll, view-once, mentions */
+/* Extra message types: sticker, poll, view-once, mentions.
+   Message chrome is translucent glass so the refractive stage shows through. */
+
+.nc-tail {
+  display: none;
+}
+
+.nc-msg-row.in .nc-bubble {
+  background: rgba(255, 255, 255, 0.42);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 6px 18px rgba(15, 35, 65, 0.08);
+  color: var(--bubble-in-text, #111827);
+}
+
+.nc-msg-row.out .nc-bubble {
+  background: linear-gradient(165deg, rgba(46, 156, 255, 0.78) 0%, rgba(0, 118, 245, 0.72) 100%);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  box-shadow:
+    inset 0 1.25px 1px rgba(255, 255, 255, 0.42),
+    0 8px 20px rgba(0, 122, 255, 0.22);
+}
+
+[data-theme='dark'] .nc-msg-row.in .nc-bubble {
+  background: rgba(28, 34, 46, 0.46);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 8px 22px rgba(0, 0, 0, 0.32);
+}
+
+[data-theme='dark'] .nc-msg-row.out .nc-bubble {
+  background: linear-gradient(165deg, rgba(44, 140, 242, 0.72) 0%, rgba(20, 98, 198, 0.68) 100%);
+  box-shadow:
+    inset 0 1.25px 1px rgba(255, 255, 255, 0.28),
+    0 8px 22px rgba(8, 72, 168, 0.28);
+}
+
+.nc-quote-box {
+  background: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: 12px;
+}
+
+.nc-msg-row.out .nc-quote-box {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.nc-file-card {
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 14px;
+}
+
+.nc-reaction-chip {
+  min-height: 32px;
+  background: rgba(255, 255, 255, 0.38);
+  backdrop-filter: blur(12px) saturate(170%);
+  -webkit-backdrop-filter: blur(12px) saturate(170%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.nc-reaction-chip.mine {
+  background: rgba(10, 102, 232, 0.82);
+  color: #ffffff;
+}
 
 .nc-bubble.sticker,
 .nc-msg-row.out .nc-bubble.sticker,
 .nc-msg-row.in .nc-bubble.sticker {
   background: transparent;
   box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   padding: 2px 4px 16px;
   min-width: 0;
   border-radius: 0;
@@ -56,7 +129,7 @@
 .nc-poll-options {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .nc-poll-option {
@@ -65,19 +138,24 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  border: 1px solid rgba(15, 23, 42, 0.1);
-  background: rgba(255, 255, 255, 0.55);
+  min-height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  background: rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(10px) saturate(160%);
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
   color: inherit;
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 8px 10px;
   text-align: left;
   overflow: hidden;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 .nc-msg-row.out .nc-poll-option {
   border-color: rgba(255, 255, 255, 0.28);
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .nc-poll-option.mine {
@@ -126,7 +204,7 @@
   opacity: 0.75;
 }
 
-.nc-view-once {
+.nc-bubble .nc-view-once {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -136,14 +214,18 @@
   min-height: 140px;
   border: none;
   border-radius: 14px;
-  background: rgba(15, 23, 42, 0.08);
+  background: rgba(15, 23, 42, 0.12);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   color: inherit;
   cursor: pointer;
   font-size: 14px;
   font-weight: 600;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
-.nc-msg-row.out .nc-view-once {
+.nc-msg-row.out .nc-bubble .nc-view-once {
   background: rgba(255, 255, 255, 0.16);
 }
 
@@ -163,10 +245,20 @@
 }
 
 [data-theme='dark'] .nc-poll-option {
-  border-color: rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
 }
 
-[data-theme='dark'] .nc-view-once {
-  background: rgba(255, 255, 255, 0.06);
+[data-theme='dark'] .nc-bubble .nc-view-once {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme='dark'] .nc-reaction-chip {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+@media (hover: none) {
+  .nc-reaction-chip:hover {
+    transform: none;
+  }
 }
