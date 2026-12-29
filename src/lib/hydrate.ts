@@ -1,8 +1,11 @@
 import { hydrateTimestamp } from './timestamp';
 import type {
   ChatMessage,
+  ContactRelation,
   Conversation,
   ConversationMember,
+  StarredMessage,
+  StatusItem,
   UserConvState,
   UserPrivatePrefs,
   UserProfile,
@@ -16,6 +19,10 @@ export interface ChatBootstrap {
   members: Record<string, Record<string, ConversationMember>>;
   convStates: Record<string, UserConvState>;
   messages: Record<string, ChatMessage[]>;
+  stars: StarredMessage[];
+  statuses: StatusItem[];
+  contacts: Record<string, ContactRelation>;
+  stickers: string[];
 }
 
 function hydrateUser(raw: Record<string, unknown>): UserProfile {
@@ -110,6 +117,10 @@ export function hydrateBootstrap(raw: unknown): ChatBootstrap {
     members,
     convStates,
     messages,
+    stars: Array.isArray(data.stars) ? (data.stars as StarredMessage[]) : [],
+    statuses: Array.isArray(data.statuses) ? (data.statuses as StatusItem[]) : [],
+    contacts: (data.contacts || {}) as Record<string, ContactRelation>,
+    stickers: Array.isArray(data.stickers) ? (data.stickers as string[]) : [],
   };
 }
 

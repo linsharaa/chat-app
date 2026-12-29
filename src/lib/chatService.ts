@@ -63,6 +63,8 @@ export async function saveUserConvState(
   partial: {
     isPinned?: boolean;
     isMuted?: boolean;
+    isArchived?: boolean;
+    folder?: string;
     draftText?: string;
     privateReadSeq?: number;
   }
@@ -72,6 +74,8 @@ export async function saveUserConvState(
     body: JSON.stringify({
       isPinned: partial.isPinned ?? existing?.isPinned ?? false,
       isMuted: partial.isMuted ?? existing?.isMuted ?? false,
+      isArchived: partial.isArchived ?? existing?.isArchived ?? false,
+      folder: partial.folder ?? existing?.folder ?? '',
       draftText: (partial.draftText ?? existing?.draftText ?? '').slice(0, 4000),
       privateReadSeq: Math.max(
         existing?.privateReadSeq ?? 0,
@@ -136,12 +140,15 @@ export interface SendMessageParams {
   conv: Conversation;
   senderUid: string;
   senderConvState?: UserConvState;
-  type: 'text' | 'image' | 'voice' | 'file';
+  type: 'text' | 'image' | 'voice' | 'file' | 'sticker' | 'poll';
   content: string;
   preparedMedia?: PreparedMedia;
   replyTo?: ReplyPreview | null;
   isSilent?: boolean;
   forwardedFrom?: string | null;
+  mentions?: string[];
+  poll?: { question: string; options: { text: string }[] };
+  viewOnce?: boolean;
 }
 
 export async function sendMessage(params: SendMessageParams): Promise<string> {
@@ -158,6 +165,9 @@ export async function sendMessage(params: SendMessageParams): Promise<string> {
         replyTo: params.replyTo || null,
         isSilent: !!params.isSilent,
         forwardedFrom: params.forwardedFrom || null,
+        mentions: params.mentions || [],
+        poll: params.poll,
+        viewOnce: !!params.viewOnce,
       }),
     }
   );

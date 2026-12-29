@@ -4,6 +4,15 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
+import {
+  canPostInConversation,
+  ensurePlusStore,
+  handleCreateChannel,
+  handleJoinInvite,
+  handlePlusApi,
+  handlePlusWs,
+  plusBootstrap,
+} from './server-plus.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -65,6 +74,11 @@ function emptyStore() {
     messages: {},
     convState: {},
     prefs: {},
+    stars: {},
+    statuses: {},
+    contacts: {},
+    invites: {},
+    calls: {},
   };
 }
 
@@ -266,6 +280,7 @@ function bootstrapFor(user) {
     members,
     convStates,
     messages,
+    ...plusBootstrap(store, user, now()),
   };
 }
 
@@ -446,6 +461,31 @@ async function handleApi(req, res, pathname) {
   const user = requireUser(req, res);
   if (!user) return;
   touchPresence(user);
+  ensurePlusStore(store);
+
+  const plusCtx = {
+    req,
+    res,
+    pathname,
+    user,
+    store,
+    json,
+    readBody,
+    persistSoon,
+    now,
+    uid,
+    msgId,
+    publicUser,
+    isMember,
+    getMembers,
+    getMessages,
+    getConvStateMap,
+    broadcastConversation,
+    broadcastToUsers,
+  };
+  if (await handleJoinInvite(plusCtx)) return;
+  if (await handleCreateChannel(plusCtx)) return;
+  if (await handlePlusApi(plusCtx)) return;
 
   if (req.method === 'GET' && pathname === '/api/bootstrap') {
     json(res, 200, bootstrapFor(user));
@@ -664,8 +704,18 @@ async function handleApi(req, res, pathname) {
 
     if (req.method === 'POST' && rest === 'messages') {
       const body = await readBody(req);
+      const memberSelf = getMembers(convId)[user.uid];
+      if (!canPostInConversation(conv, memberSelf)) {
+        json(res, 403, { error: '频道仅管理员可发言' });
+        return;
+      }
+      const peerUid = conv.type === 'direct' ? conv.memberIds.find((id) => id !== user.uid) : null;
+      if (peerUid && store.contacts[peerUid]?.[user.uid]?.blocked) {
+        json(res, 403, { error: '对方已限制接收你的消息' });
+        return;
+      }
       const type = body.type;
-      if (!['text', 'image', 'voice', 'file'].includes(type)) {
+      if (!['text', 'image', 'voice', 'file', 'sticker', 'poll'].includes(type)) {
         json(res, 400, { error: '不支持的消息类型' });
         return;
       }
@@ -673,6 +723,27 @@ async function handleApi(req, res, pathname) {
       if (type === 'text' && !content) {
         json(res, 400, { error: '消息不能为空' });
         return;
+      }
+      if (type === 'sticker' && !content) {
+        json(res, 400, { error: '请选择贴纸' });
+        return;
+      }
+      let poll = null;
+      if (type === 'poll') {
+        const question = String(body.poll?.question || content || '').trim().slice(0, 120);
+        const options = Array.isArray(body.poll?.options) ? body.poll.options : [];
+        const cleanOptions = options
+          .map((opt, idx) => ({
+            id: `o${idx + 1}`,
+            text: String(opt.text || opt || '').trim().slice(0, 60),
+            voterIds: [],
+          }))
+          .filter((opt) => opt.text);
+        if (!question || cleanOptions.length < 2) {
+          json(res, 400, { error: '投票需要问题和至少两个选项' });
+          return;
+        }
+        poll = { question, options: cleanOptions, multiple: false };
       }
       let mediaId = null;
       let mediaMeta = null;
@@ -699,7 +770,7 @@ async function handleApi(req, res, pathname) {
             createdAt: now(),
           })
         );
-      } else if (type !== 'text') {
+      } else if (type === 'image' || type === 'voice' || type === 'file') {
         json(res, 400, { error: '缺少附件' });
         return;
       }
@@ -720,6 +791,11 @@ async function handleApi(req, res, pathname) {
         forwardedFrom: body.forwardedFrom || null,
         reactions: {},
         isSilent: !!body.isSilent,
+        mentions: Array.isArray(body.mentions) ? body.mentions.map(String).slice(0, 20) : [],
+        poll,
+        viewOnce: !!body.viewOnce && type === 'image',
+        viewedBy: [],
+        starred: false,
         editedAt: null,
         deletedAt: null,
         expiresAt: ttl > 0 ? createdAt + ttl * 1000 : null,
@@ -728,7 +804,9 @@ async function handleApi(req, res, pathname) {
       getMessages(convId).push(message);
       conv.messageSeq = nextSeq;
       conv.lastMessageId = message.id;
-      conv.lastMessageText = previewFor(type, content, mediaMeta).slice(0, 140);
+      conv.lastMessageText = (
+        type === 'sticker' ? `[贴纸] ${content}` : type === 'poll' ? `[投票] ${poll?.question || content}` : previewFor(type, content, mediaMeta)
+      ).slice(0, 140);
       conv.lastMessageSenderId = user.uid;
       conv.lastMessageType = type;
       conv.lastMessageSilent = !!body.isSilent;
@@ -985,6 +1063,8 @@ async function handleApi(req, res, pathname) {
       };
       if (typeof body.isPinned === 'boolean') existing.isPinned = body.isPinned;
       if (typeof body.isMuted === 'boolean') existing.isMuted = body.isMuted;
+      if (typeof body.isArchived === 'boolean') existing.isArchived = body.isArchived;
+      if (typeof body.folder === 'string') existing.folder = body.folder.slice(0, 24);
       if (typeof body.draftText === 'string') existing.draftText = body.draftText.slice(0, 4000);
       if (typeof body.privateReadSeq === 'number') {
         existing.privateReadSeq = Math.max(existing.privateReadSeq || 0, body.privateReadSeq);
@@ -1112,6 +1192,11 @@ server.on('upgrade', (req, socket, head) => {
           member.typingAt = now();
           broadcastConversation(conv, { type: 'member', conversationId: conv.id, member });
         }
+        handlePlusWs(
+          { store, broadcastToUsers, now, uid },
+          user,
+          payload
+        );
       } catch {
         // ignore malformed frames
       }
