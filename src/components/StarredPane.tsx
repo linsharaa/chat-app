@@ -1,0 +1,81 @@
+import React, { useMemo } from 'react';
+import type { JSX } from 'react';
+import { Star } from 'lucide-react';
+import { formatSidebarTime } from '../lib/utils';
+import type { Conversation, StarredMessage } from '../types/chat';
+import '../styles/starred.css';
+
+function conversationTitle(conv: Conversation | undefined): string {
+  if (!conv) return '未知对话';
+  if (conv.type === 'saved') return '文件助手';
+  if (conv.type === 'group') return conv.title || '群聊';
+  if (conv.type === 'channel') return conv.title || '频道';
+  return conv.title || '私聊';
+}
+
+export function StarredPane(props: {
+  stars: StarredMessage[];
+  conversations: Conversation[];
+  onOpen: (conversationId: string, messageId: string) => void;
+}): JSX.Element {
+  const { stars, conversations, onOpen } = props;
+
+  const convById = useMemo(() => {
+    const map = new Map<string, Conversation>();
+    for (const conv of conversations) map.set(conv.id, conv);
+    return map;
+  }, [conversations]);
+
+  const items = useMemo(
+    () => [...stars].sort((a, b) => (b.starredAt || 0) - (a.starredAt || 0)),
+    [stars]
+  );
+
+  return (
+    <section className="nc-starred-pane" aria-label="收藏消息">
+      <header className="nc-starred-header">
+        <span className="nc-starred-header-icon" aria-hidden="true">
+          <Star size={16} fill="currentColor" />
+        </span>
+        <h2 className="nc-starred-title">收藏</h2>
+        <span className="nc-starred-count">{items.length}</span>
+      </header>
+
+      <div className="nc-starred-list nc-pane-scroll">
+        {items.length === 0 ? (
+          <div className="nc-starred-empty">
+            <span className="nc-starred-empty-icon" aria-hidden="true">
+              <Star size={26} />
+            </span>
+            <p>暂无收藏消息</p>
+            <span>在消息上长按或右键，选择「收藏」</span>
+          </div>
+        ) : (
+          items.map((star) => {
+            const title = conversationTitle(convById.get(star.conversationId));
+            const preview = star.preview?.trim() || '消息';
+            return (
+              <button
+                key={`${star.conversationId}:${star.messageId}`}
+                type="button"
+                className="nc-starred-row"
+                onClick={() => onOpen(star.conversationId, star.messageId)}
+              >
+                <span className="nc-starred-icon" aria-hidden="true">
+                  <Star size={16} fill="currentColor" />
+                </span>
+                <span className="nc-starred-body">
+                  <span className="nc-starred-top">
+                    <span className="nc-starred-conv">{title}</span>
+                    <span className="nc-starred-time">{formatSidebarTime(star.starredAt)}</span>
+                  </span>
+                  <span className="nc-starred-preview">{preview}</span>
+                </span>
+              </button>
+            );
+          })
+        )}
+      </div>
+    </section>
+  );
+}
