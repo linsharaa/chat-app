@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { prefersCssGlass } from '../../engine'
 import type { GlassViewHandle, GlassViewSpec } from './runtime'
 
 /**
@@ -16,12 +17,16 @@ export function useGlassCanvas(spec: GlassViewSpec) {
   const specRef = useRef(spec)
   specRef.current = spec
   const handle = useRef<GlassViewHandle | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState(() => prefersCssGlass())
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     let disposed = false
+    if (prefersCssGlass()) {
+      setFailed(true)
+      return
+    }
     // The renderer loads lazily: it is the control's own chunk, fetched when one is on the page.
     import('./runtime')
       .then(({ getGlassRuntime }) => getGlassRuntime(specRef.current))

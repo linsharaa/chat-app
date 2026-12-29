@@ -1,49 +1,71 @@
-# 聊天 (Liquid Glass Chat App)
+# 聊天
 
-极简实时通讯 Web / PWA 应用，采用 React 19 + TypeScript + Vite + Tailwind CSS v4 + Firebase Auth / Firestore，并集成原版 WebGL2 [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) 折射材质组件。
+综合 Telegram、微信和 WhatsApp 常用能力的实时聊天应用。打开后输入昵称即可进入，无需第三方登录弹窗，也不会先弹出 Telegram 开屏。
 
-## 功能特性
+## 功能
 
-- **实时聊天**：私聊、群聊、文件助手（仅自己可见）、`@用户名` 精确查找与专属邀请链接（`?chat=@handle`）。
-- **消息能力**：回复引用、消息编辑、撤回重编、转发、消息置顶、表情回应、图片/文件发送、60 秒语音录制与倍速播放、阅后即焚、静音发送、已读回执（对称隐私）、输入状态、云端草稿同步。
-- **全站 WebGL2 液态玻璃 UI**：集成 `GlassCard`、`GlassButton`、`GlassButtonGroup`、`GlassTabBar`、`GlassTabs`、`GlassInput`、`GlassSelect`、`Switch`（位于 `src/components/liquid-glass/`），支持浅色 / 深色双主题自适应。
-- **移动端与 PWA 就绪**：独立全屏模式（`manifest.json` + iOS `apple-mobile-web-app-capable`）、安全区适配（`env(safe-area-inset-*)`）、iOS Safari 26 Firestore 长轮询兼容配置，方便后续通过 Capacitor 打包为 iOS / Android 原生 App。
+- 昵称进入、`@用户名` 查找、邀请链接
+- 私聊、群聊、频道、文件助手
+- 文字、图片、文件、语音、贴纸、投票、阅后即焚、阅后即焚图片
+- 回复、编辑、撤回、转发、置顶、收藏、表情回应、已读与输入状态
+- 归档、文件夹筛选、全局搜索
+- 通讯录备注 / 星标 / 黑名单
+- 24 小时动态
+- 群公告、管理员、群邀请
+- 一对一语音 / 视频通话
 
 ## 本地开发
 
-推荐使用 [Bun](https://bun.sh/) 或 Node.js 22+：
-
 ```bash
-# 安装依赖
-bun install
-# 或 npm install
-
-# 启动本地开发服务器 (http://127.0.0.1:5173)
-bun run dev
-
-# 类型检查与生产构建
-bun run build
-
-# 启动生产静态服务 (默认端口 8080)
-bun run start
+npm install
+npm run dev
 ```
 
-## Firebase 配置说明
-
-- 前端 Firebase 客户端配置位于 `firebase-applet-config.json`（如需切换到你自己的 Firebase 项目，替换该文件与 `.firebaserc` 并在 Firebase 控制台启用 Google 登录与 Firestore）。
-- 安全规则定义在 `firestore.rules`，可通过 `bun run lint:rules` 校验。
-
-## 打包为手机 App（Capacitor）
-
-如需将本仓库打包为 iOS / Android App，可在本地拉取仓库后初始化 Capacitor：
+开发时前端在 http://127.0.0.1:5173 ，聊天服务在 http://127.0.0.1:8080 。
 
 ```bash
-npm install @capacitor/core @capacitor/cli
-npx cap init "聊天" "com.example.chatapp" --web-dir dist
-bun run build
+npm run smoke
+```
+
+## 生产运行
+
+```bash
+npm run build
+npm start
+```
+
+默认端口 `8080`。会话数据写在 `data/` 目录。
+
+## iOS / App Store
+
+界面已按 iPhone 安全区、主屏幕、键盘和 16px 输入框处理。iPhone / iPad 上使用 CSS 毛玻璃，避免 WKWebView 的 WebGL 进程把整页打空白。上架时用 Capacitor 包一层原生壳：
+
+```bash
+npm install
+npm run build
 npx cap add ios
-npx cap add android
-npx cap sync
+npx cap sync ios
+npx cap open ios
 ```
 
-之后按需补齐原生 PNG 图标集、APNs / FCM 推送以及触觉反馈（`@capacitor/haptics`）即可。
+如果原生壳加载的是打包后的本地页面，而不是线上站点，构建前设置后端地址：
+
+```bash
+VITE_API_ORIGIN=https://your-chat-host.example npm run build
+```
+
+也可以让壳直接打开已部署的 HTTPS 站点：
+
+```bash
+CAPACITOR_SERVER_URL=https://your-chat-host.example npx cap sync ios
+```
+
+Xcode 里需要配置签名、Bundle ID `app.liaotian.chat`，并确认相机、麦克风、相册权限说明。App Store 图标使用 `public/icon-1024.png`。
+
+上架前还需要：
+
+- 用 Apple Developer 账号签名并归档
+- 后端必须是公网 HTTPS，构建时写入 `VITE_API_ORIGIN`
+- 在 App Store Connect 填写隐私政策链接；应用内的进入页和设置页也可以打开「隐私政策」
+- 设置里提供「删除账号」，满足账号删除要求
+- 真机确认安全区、键盘、刘海屏和底部横条不会挡住输入框与标签栏

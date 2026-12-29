@@ -1,0 +1,129 @@
+/* Telegram / WeChat style global search, Liquid Glass pane */
+
+.nc-search-modal {
+  max-width: 520px;
+}
+
+.nc-search-head {
+  padding: 14px 16px 10px;
+  border-bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nc-search-body {
+  gap: 12px;
+}
+
+.nc-search-section-title {
+  margin-bottom: 6px;
+}
+
+.nc-search-empty,
+.nc-search-status {
+  font-size: 13px;
+  color: var(--text-muted);
+  padding: 8px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.nc-search-error {
+  color: var(--danger);
+}
+
+.nc-search-conv-title {
+  font-weight: 500;
+  font-size: 16px;
+}
+
+.nc-search-handle {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-left: auto;
+}
+
+.nc-search-local-msg {
+  align-items: flex-start;
+}
+
+.nc-search-hit {
+  align-items: flex-start;
+  gap: 10px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.nc-search-hit-main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nc-search-hit-title {
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nc-search-snippet {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.nc-search-hit-convid {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nc-search-mark {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
+[data-theme='dark'] .nc-search-mark {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.nc-search-modal input {
+  font-size: 16px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.nc-search-modal .nc-ctx-item {
+  min-height: 44px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nc-search-modal .nc-ctx-item:active {
+  background: var(--bg-hover);
+}
+
+@media (max-width: 820px) {
+  .nc-search-modal {
+    max-width: none;
+  }
+}

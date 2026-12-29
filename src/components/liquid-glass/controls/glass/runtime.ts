@@ -8,7 +8,7 @@
 // Plain WebGL2, no dependencies. It was written on three.js (WebGPURenderer on its WebGL
 // backend, the shader as a TSL node graph), and this draws the same pixels: FRAGMENT is the GLSL
 // three made of that graph, statement for statement, with its variables given names.
-import { HANDED_ON, LIGHT, stepSpring, type Spring } from '../../engine'
+import { HANDED_ON, LIGHT, prefersCssGlass, stepSpring, type Spring } from '../../engine'
 import type { LensState } from './physics'
 import { glassTokens, hexToRgb, type GlassThemeName, type GlassTokens } from './tokens'
 
@@ -1119,6 +1119,7 @@ let runtime: ReturnType<typeof createRuntime> | null = null
 
 /** Lazily creates the shared renderer (client only), for the control that asks first. */
 export function getGlassRuntime(first?: GlassViewSpec) {
+  if (prefersCssGlass()) return Promise.reject(new Error('CSS glass'))
   runtime ??= createRuntime(first)
   return runtime
 }

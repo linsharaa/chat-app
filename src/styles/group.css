@@ -1,0 +1,552 @@
+/* === Group / channel admin tools + Liquid Glass dialogs and drawer ===
+   Dialog: a pane of glass over a dimmed page.
+   iOS: safe-area insets, 16px fields, 44px tap targets, touch (not hover-only). */
+
+.nc-modal-backdrop {
+  padding:
+    max(16px, env(safe-area-inset-top, 0px))
+    max(16px, env(safe-area-inset-right, 0px))
+    max(16px, env(safe-area-inset-bottom, 0px))
+    max(16px, env(safe-area-inset-left, 0px));
+  background: rgba(15, 23, 42, 0.3);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.nc-modal,
+.nc-modal[data-glass-host] {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  background: transparent;
+  max-height: min(
+    82dvh,
+    calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 32px)
+  );
+  box-shadow: none;
+}
+
+.nc-modal-head {
+  border-bottom: 0;
+  padding: 18px 22px 8px;
+  min-height: 56px;
+}
+
+.nc-modal-body {
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 22px 18px;
+  gap: 12px;
+}
+
+.nc-modal-tabs {
+  display: flex;
+  justify-content: center;
+}
+
+.nc-modal-tabs [role='radio'] {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+.nc-modal[data-glass-tone='dark'] .nc-modal-tabs [role='radio'] {
+  color: rgba(244, 247, 251, 0.82);
+}
+
+.nc-modal[data-glass-tone='dark'] .nc-modal-tabs [role='radio']:has([data-glass-highlight]) {
+  color: #111827;
+}
+
+.nc-modal-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nc-modal-status {
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.nc-modal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 260px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nc-modal-empty {
+  padding: 18px 8px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.nc-modal-person {
+  min-width: 0;
+  flex: 1;
+}
+
+.nc-modal-person-name {
+  font-weight: 500;
+  font-size: 16px;
+}
+
+.nc-modal-person-handle {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.nc-settings-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nc-settings-profile-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.nc-settings-profile-name {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.nc-settings-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.nc-forward-body {
+  gap: 4px;
+}
+
+.nc-forward-title {
+  font-weight: 500;
+  font-size: 16px;
+}
+
+.nc-forward-busy {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.nc-copy-handle {
+  border: none;
+  background: transparent;
+  padding: 0 4px;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--accent);
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nc-modal input,
+.nc-modal textarea,
+.nc-modal select,
+.nc-drawer input,
+.nc-drawer textarea,
+.nc-drawer select,
+.nc-announce-editor {
+  font-size: 16px;
+}
+
+/* Glass fields sit inside .nc-field; keep the native input clear so typed text follows the glass tone. */
+.nc-modal .nc-field input,
+.nc-modal .nc-field select,
+.nc-modal input,
+.nc-search-modal input {
+  height: 100% !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  outline: none;
+  font-size: 16px !important;
+}
+
+.nc-modal[data-glass-tone='dark'] {
+  color: #f4f7fb;
+}
+
+.nc-modal[data-glass-tone='dark'] .nc-modal-head,
+.nc-modal[data-glass-tone='dark'] .nc-ctx-item,
+.nc-modal[data-glass-tone='dark'] .nc-modal-person-name,
+.nc-modal[data-glass-tone='dark'] .nc-forward-title,
+.nc-modal[data-glass-tone='dark'] .nc-settings-profile-name,
+.nc-modal[data-glass-tone='dark'] .nc-search-conv-title,
+.nc-modal[data-glass-tone='dark'] .nc-search-hit-title {
+  color: #f4f7fb;
+}
+
+.nc-modal[data-glass-tone='dark'] .nc-field label,
+.nc-modal[data-glass-tone='dark'] .nc-modal-person-handle,
+.nc-modal[data-glass-tone='dark'] .nc-channel-hint,
+.nc-modal[data-glass-tone='dark'] .nc-modal-empty,
+.nc-modal[data-glass-tone='dark'] .nc-search-handle,
+.nc-modal[data-glass-tone='dark'] .nc-search-empty,
+.nc-modal[data-glass-tone='dark'] .nc-search-status,
+.nc-modal[data-glass-tone='dark'] .nc-search-snippet,
+.nc-modal[data-glass-tone='dark'] .nc-search-hit-convid,
+.nc-modal[data-glass-tone='dark'] .nc-section-title,
+.nc-modal[data-glass-tone='dark'] .nc-forward-busy {
+  color: rgba(244, 247, 251, 0.72);
+}
+
+.nc-modal[data-glass-tone='light'] {
+  color: #0b1220;
+}
+
+.nc-drawer .nc-topbar .w-12,
+.nc-modal .nc-modal-head .w-12,
+.nc-search-head .w-12 {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.nc-modal .nc-ctx-item,
+.nc-drawer .nc-ctx-item {
+  min-height: 44px;
+  padding: 10px 12px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nc-modal .nc-ctx-item:active,
+.nc-drawer .nc-ctx-item:active,
+.nc-media-thumb:active,
+.nc-text-btn:active,
+.nc-copy-handle:active {
+  background: var(--bg-hover);
+}
+
+@media (hover: hover) {
+  .nc-modal .nc-ctx-item:hover,
+  .nc-drawer .nc-ctx-item:hover {
+    background: var(--bg-hover);
+  }
+}
+
+.nc-switch-row,
+.nc-drawer .nc-row-between {
+  min-height: 44px;
+}
+
+.nc-drawer {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  background: color-mix(in srgb, var(--lg-panel, rgba(255, 255, 255, 0.42)) 72%, transparent);
+}
+
+.nc-drawer .nc-topbar {
+  min-height: 56px;
+  height: auto;
+  padding: 8px 16px;
+  border-bottom: 0;
+}
+
+.nc-drawer-title {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.nc-drawer-scroll {
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  gap: 12px;
+}
+
+.nc-drawer-profile-name {
+  font-size: 17px;
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.nc-drawer-profile-meta,
+.nc-drawer-empty {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.nc-drawer-row-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nc-drawer-select {
+  padding-top: 4px;
+}
+
+.nc-section-card,
+.nc-section-card[data-glass-host] {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nc-add-member-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.nc-add-member-handle {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-left: auto;
+}
+
+.nc-member-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nc-media-thumb {
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nc-lightbox {
+  padding:
+    env(safe-area-inset-top, 0px)
+    env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+}
+
+.nc-lightbox-top,
+.nc-lightbox-top[data-glass-host] {
+  height: auto;
+  min-height: 56px;
+  margin: 12px 16px 0;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #ffffff;
+  background: transparent;
+}
+
+.nc-lightbox-name {
+  font-size: 16px;
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nc-lightbox-actions {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.nc-announce-card {
+  gap: 10px;
+}
+
+.nc-announce-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nc-announce-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.03em;
+}
+
+.nc-announce-body {
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.nc-announce-empty {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.nc-announce-editor {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--bg-app);
+  color: var(--text-primary);
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  outline: none;
+}
+
+.nc-announce-editor:focus {
+  border-color: var(--accent);
+}
+
+.nc-announce-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.nc-announce-actions,
+.nc-invite-actions,
+.nc-member-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.nc-invite-url {
+  font-size: 16px;
+  color: var(--text-secondary);
+  word-break: break-all;
+  line-height: 1.45;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+}
+
+.nc-member-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.nc-member-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.nc-member-name {
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.nc-member-handle {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.nc-role-badge {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+.nc-role-badge.owner {
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.16);
+}
+
+.nc-role-badge.admin {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.nc-role-badge.member {
+  color: var(--text-muted);
+  background: var(--bg-hover);
+}
+
+[data-theme='dark'] .nc-role-badge.owner {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.18);
+}
+
+.nc-text-btn {
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 16px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nc-text-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.nc-channel-hint {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.nc-group-error {
+  font-size: 13px;
+  color: var(--danger);
+}
+
+@media (max-width: 820px) {
+  .nc-modal {
+    max-width: none;
+  }
+
+  .nc-settings-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .nc-settings-actions > * {
+    width: 100%;
+  }
+}

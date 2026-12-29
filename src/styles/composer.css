@@ -1,0 +1,378 @@
+/* Richer composer: sticker panel, poll creator, view-once.
+   Liquid Glass panels stay transparent so the refractive stage shows through. */
+
+.nc-composer-dock {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  width: 100%;
+  max-width: 796px;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 8px max(12px, env(safe-area-inset-right, 0px))
+    calc(12px + env(safe-area-inset-bottom, 0px))
+    max(12px, env(safe-area-inset-left, 0px));
+  background: transparent;
+  z-index: 12;
+}
+
+.nc-composer-card {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
+  border-radius: 26px;
+}
+
+.nc-composer-panel,
+.nc-plus-sheet {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  bottom: calc(100% + 8px);
+  width: min(340px, calc(100% - 24px));
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-radius: 22px;
+  box-shadow: none;
+  padding: 12px;
+  z-index: 20;
+  animation: ncComposerPop 0.12s ease-out;
+}
+
+.nc-composer-panel.nc-poll-panel {
+  width: min(360px, calc(100% - 24px));
+  padding: 14px 12px 12px;
+}
+
+.nc-composer-tabs {
+  display: flex;
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.nc-composer-tab {
+  flex: 1;
+  min-height: 44px;
+  color: var(--text-secondary);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.nc-composer-tab.active {
+  color: var(--text-primary);
+}
+
+.nc-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  max-height: 228px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nc-emoji-cell {
+  min-width: 44px;
+  min-height: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  font-size: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.nc-emoji-cell:active {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.nc-sticker-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  max-height: 228px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nc-sticker-cell {
+  min-height: 64px;
+  height: 64px;
+  border: none;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 34px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.nc-sticker-cell:active {
+  transform: scale(0.96);
+  background: rgba(10, 102, 232, 0.16);
+}
+
+.nc-poll-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 2px 10px;
+}
+
+.nc-poll-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin: 0 2px 6px;
+}
+
+.nc-poll-input {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.nc-poll-option-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.nc-poll-option-row .nc-poll-input {
+  margin-bottom: 0;
+  flex: 1;
+  min-width: 0;
+}
+
+.nc-poll-remove {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.nc-poll-add {
+  margin-bottom: 8px;
+}
+
+.nc-poll-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.nc-poll-btn.primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.nc-composer-card .nc-view-once {
+  flex-shrink: 0;
+}
+
+.nc-composer-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.nc-plus-sheet {
+  width: min(280px, calc(100% - 24px));
+}
+
+.nc-plus-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.nc-plus-item {
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 72px;
+  padding: 8px 4px;
+  border-radius: 14px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.nc-plus-item:active {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.nc-plus-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.22);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nc-composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 6px 8px 6px 6px;
+  min-height: 52px;
+}
+
+.nc-composer-tools {
+  flex-shrink: 0;
+}
+
+.nc-composer-row .nc-icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--text-secondary);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.nc-composer-row .nc-icon-btn.active {
+  color: var(--accent);
+}
+
+.nc-composer-row textarea {
+  flex: 1;
+  min-width: 72px;
+  min-height: 44px;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  font-size: 16px;
+  line-height: 1.44;
+  max-height: 132px;
+  padding: 10px 4px;
+  color: var(--text-primary);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.nc-composer-row textarea::placeholder {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.nc-composer-banner {
+  border-bottom: 0.5px solid rgba(255, 255, 255, 0.28);
+}
+
+.nc-composer-dock [data-glass-host] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+@keyframes ncComposerPop {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 820px) {
+  .nc-composer-panel,
+  .nc-plus-sheet {
+    left: max(10px, env(safe-area-inset-left, 0px));
+    width: calc(100% - 20px);
+  }
+
+  .nc-sticker-cell {
+    height: 58px;
+    min-height: 58px;
+    font-size: 30px;
+  }
+
+  html body .nc-shell .nc-composer-dock,
+  .nc-composer-dock {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .nc-composer-card {
+    flex: 1 1 100%;
+    width: 100%;
+    order: -1;
+  }
+
+  .nc-composer-row {
+    flex-wrap: wrap;
+  }
+
+  .nc-composer-row textarea {
+    order: -1;
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 100%;
+  }
+
+  .nc-composer-tools {
+    width: 100%;
+  }
+
+  .nc-composer-dock > [aria-label='发送'],
+  .nc-composer-dock > [aria-label='保存'],
+  .nc-composer-dock > [aria-label='语音'],
+  .nc-composer-dock > [aria-label='发送语音'] {
+    margin-left: auto;
+  }
+
+  html body .nc-shell .nc-messages {
+    padding-bottom: calc(168px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .nc-emoji-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+
+@media (hover: none) {
+  .nc-emoji-cell:hover,
+  .nc-sticker-cell:hover,
+  .nc-plus-item:hover,
+  .nc-poll-add:hover,
+  .nc-poll-remove:hover {
+    background: inherit;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nc-composer-panel,
+  .nc-plus-sheet {
+    animation: none;
+  }
+}
