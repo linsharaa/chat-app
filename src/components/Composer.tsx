@@ -14,6 +14,9 @@ import {
   X,
 } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
+import { GlassCard } from '@/components/liquid-glass/glass-card';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
 import { prepareFileAttachment, type PreparedMedia } from '../lib/media';
 import {
   isVoiceRecordingSupported,
@@ -148,6 +151,35 @@ export function Composer({
       window.removeEventListener('keydown', onKey);
     };
   }, [panelOpen]);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const sync = () => {
+      const inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      document.documentElement.style.setProperty('--nc-keyboard-inset', `${inset}px`);
+    };
+    sync();
+    vv.addEventListener('resize', sync);
+    vv.addEventListener('scroll', sync);
+    return () => {
+      vv.removeEventListener('resize', sync);
+      vv.removeEventListener('scroll', sync);
+      document.documentElement.style.removeProperty('--nc-keyboard-inset');
+    };
+  }, []);
+
+  useEffect(() => {
+    const stage = document.querySelector('.nc-stage');
+    if (!(stage instanceof HTMLElement)) return;
+    const pin = () => {
+      if (stage.scrollTop) stage.scrollTop = 0;
+      if (stage.scrollLeft) stage.scrollLeft = 0;
+    };
+    pin();
+    stage.addEventListener('scroll', pin);
+    return () => stage.removeEventListener('scroll', pin);
+  }, []);
 
   const closePanel = () => setPanel(null);
 
@@ -380,27 +412,26 @@ export function Composer({
       />
 
       {(panel === 'emoji' || panel === 'sticker') && (
-        <div
+        <GlassCard
+          surface="liquid"
           className="nc-composer-panel"
           role="dialog"
           aria-label={panel === 'sticker' ? '选择贴纸' : '选择表情'}
         >
-          <div className="nc-composer-tabs">
-            <button
-              type="button"
-              className={`nc-composer-tab ${panel === 'emoji' ? 'active' : ''}`}
+          <GlassButtonGroup size="lg" surface="liquid" aria-label="表情或贴纸" className="nc-composer-tabs">
+            <GlassButtonGroupItem
+              className={panel === 'emoji' ? 'nc-composer-tab active' : 'nc-composer-tab'}
               onClick={() => setPanel('emoji')}
             >
               表情
-            </button>
-            <button
-              type="button"
-              className={`nc-composer-tab ${panel === 'sticker' ? 'active' : ''}`}
+            </GlassButtonGroupItem>
+            <GlassButtonGroupItem
+              className={panel === 'sticker' ? 'nc-composer-tab active' : 'nc-composer-tab'}
               onClick={() => setPanel('sticker')}
             >
               贴纸
-            </button>
-          </div>
+            </GlassButtonGroupItem>
+          </GlassButtonGroup>
           {panel === 'emoji' ? (
             <div className="nc-emoji-grid">
               {COMMON_EMOJIS.map((emoji) => (
@@ -429,61 +460,78 @@ export function Composer({
               ))}
             </div>
           )}
-        </div>
+        </GlassCard>
       )}
 
       {panel === 'poll' && (
-        <div className="nc-composer-panel nc-poll-panel" role="dialog" aria-label="发起投票">
+        <GlassCard
+          surface="liquid"
+          className="nc-composer-panel nc-poll-panel"
+          role="dialog"
+          aria-label="发起投票"
+        >
           <div className="nc-poll-title">发起投票</div>
           <label className="nc-poll-label" htmlFor="nc-poll-question">
             投票问题
           </label>
-          <input
+          <GlassInput
             id="nc-poll-question"
-            className="nc-poll-input"
+            size="lg"
+            surface="liquid"
+            className="nc-poll-input w-full"
             value={pollQuestion}
             maxLength={120}
             placeholder="想问大家什么？"
-            onChange={(e) => setPollQuestion(e.target.value)}
+            clearable={false}
+            shake={false}
+            onValueChange={setPollQuestion}
           />
           <div className="nc-poll-label">选项（2–4 个）</div>
           {pollOptions.map((opt, idx) => (
             <div className="nc-poll-option-row" key={idx}>
-              <input
-                className="nc-poll-input"
+              <GlassInput
+                size="lg"
+                surface="liquid"
+                className="nc-poll-input w-full"
                 value={opt}
                 maxLength={60}
                 placeholder={`选项 ${idx + 1}`}
-                onChange={(e) => {
-                  const next = [...pollOptions];
-                  next[idx] = e.target.value;
-                  setPollOptions(next);
+                clearable={false}
+                shake={false}
+                aria-label={`选项 ${idx + 1}`}
+                onValueChange={(next) => {
+                  const nextOpts = [...pollOptions];
+                  nextOpts[idx] = next;
+                  setPollOptions(nextOpts);
                 }}
               />
               {pollOptions.length > 2 && (
-                <button
-                  type="button"
-                  className="nc-poll-remove"
+                <GlassButton
+                  size="lg"
+                  surface="liquid"
+                  className="w-12 !px-0 nc-poll-remove"
                   aria-label={`删除选项 ${idx + 1}`}
                   onClick={() => setPollOptions(pollOptions.filter((_, i) => i !== idx))}
                 >
-                  <X size={14} />
-                </button>
+                  <X />
+                </GlassButton>
               )}
             </div>
           ))}
           {pollOptions.length < 4 && (
-            <button
-              type="button"
-              className="nc-poll-add"
+            <GlassButton
+              size="lg"
+              surface="liquid"
+              className="nc-poll-add w-full"
               onClick={() => setPollOptions([...pollOptions, ''])}
             >
               添加选项
-            </button>
+            </GlassButton>
           )}
           <div className="nc-poll-actions">
-            <button
-              type="button"
+            <GlassButton
+              size="lg"
+              surface="liquid"
               className="nc-poll-btn ghost"
               onClick={() => {
                 resetPoll();
@@ -491,21 +539,23 @@ export function Composer({
               }}
             >
               取消
-            </button>
-            <button
-              type="button"
-              className="nc-poll-btn primary"
+            </GlassButton>
+            <GlassButton
+              size="lg"
+              surface="liquid"
+              material="tinted"
+              className="nc-poll-btn primary bg-[#0a66e8] text-white"
               disabled={!pollReady || sending}
               onClick={() => sendPoll()}
             >
               发送投票
-            </button>
+            </GlassButton>
           </div>
-        </div>
+        </GlassCard>
       )}
 
       {panel === 'plus' && (
-        <div className="nc-plus-sheet" role="dialog" aria-label="更多">
+        <GlassCard surface="liquid" className="nc-plus-sheet" role="dialog" aria-label="更多">
           <div className="nc-plus-grid">
             <button
               type="button"
@@ -554,13 +604,14 @@ export function Composer({
               {silentMode ? '取消静音' : '静音发送'}
             </button>
           </div>
-        </div>
+        </GlassCard>
       )}
 
       {!editingMessage && !recording && (
         <>
           <GlassButton
             size="lg"
+            surface="liquid"
             className="w-12 !px-0"
             onClick={() => fileInputRef.current?.click()}
             title="附件"
@@ -570,6 +621,7 @@ export function Composer({
           </GlassButton>
           <GlassButton
             size="lg"
+            surface="liquid"
             className="w-12 !px-0"
             onClick={() => setPanel((cur) => (cur === 'plus' ? null : 'plus'))}
             title="更多"
@@ -580,7 +632,7 @@ export function Composer({
         </>
       )}
 
-      <div className="nc-composer-card">
+      <GlassCard surface="liquid" className="nc-composer-card">
         {editingMessage && (
           <div className="nc-composer-banner">
             <div className="nc-composer-banner-body">
@@ -589,7 +641,13 @@ export function Composer({
                 <div className="nc-composer-banner-sub">{editingMessage.content}</div>
               </div>
             </div>
-            <GlassButton size="sm" className="w-8 !px-0" onClick={onCancelEdit} aria-label="取消编辑">
+            <GlassButton
+              size="lg"
+              surface="liquid"
+              className="w-12 !px-0"
+              onClick={onCancelEdit}
+              aria-label="取消编辑"
+            >
               <X />
             </GlassButton>
           </div>
@@ -603,7 +661,13 @@ export function Composer({
                 <div className="nc-composer-banner-sub">{replyTo.preview}</div>
               </div>
             </div>
-            <GlassButton size="sm" className="w-8 !px-0" onClick={onCancelReply} aria-label="取消回复">
+            <GlassButton
+              size="lg"
+              surface="liquid"
+              className="w-12 !px-0"
+              onClick={onCancelReply}
+              aria-label="取消回复"
+            >
               <X />
             </GlassButton>
           </div>
@@ -630,20 +694,23 @@ export function Composer({
             </div>
             <div className="nc-composer-banner-actions">
               {pendingFile.kind === 'image' && (
-                <button
-                  type="button"
-                  className={`nc-view-once ${viewOnce ? 'active' : ''}`}
+                <GlassButton
+                  size="lg"
+                  surface="liquid"
+                  material={viewOnce ? 'tinted' : 'clear'}
+                  className={`nc-view-once ${viewOnce ? 'active bg-[#0a66e8] text-white' : ''}`}
                   onClick={() => setViewOnce((v) => !v)}
                   aria-pressed={viewOnce}
                   title="仅看一次"
                 >
-                  <EyeOff size={13} />
+                  <EyeOff />
                   仅看一次
-                </button>
+                </GlassButton>
               )}
               <GlassButton
-                size="sm"
-                className="w-8 !px-0"
+                size="lg"
+                surface="liquid"
+                className="w-12 !px-0"
                 onClick={() => {
                   setPendingFile(null);
                   setViewOnce(false);
@@ -660,8 +727,9 @@ export function Composer({
           {recording ? (
             <>
               <GlassButton
-                size="sm"
-                className="w-8 !px-0 text-[#ff3b30] dark:text-[#ff453a]"
+                size="lg"
+                surface="liquid"
+                className="w-12 !px-0 text-[#ff3b30] dark:text-[#ff453a]"
                 onClick={cancelRecording}
                 aria-label="取消录音"
               >
@@ -681,41 +749,52 @@ export function Composer({
             </>
           ) : (
             <>
-              <button
-                type="button"
-                className={`nc-icon-btn ${panel === 'emoji' || panel === 'sticker' ? 'active' : ''}`}
-                onClick={() =>
-                  setPanel((cur) => (cur === 'emoji' || cur === 'sticker' ? null : 'emoji'))
-                }
-                title="表情"
-                aria-label="表情"
-              >
-                <Smile size={20} />
-              </button>
-
-              {!editingMessage && (
-                <button
-                  type="button"
-                  className={`nc-icon-btn ${panel === 'sticker' ? 'active' : ''}`}
-                  onClick={() => setPanel((cur) => (cur === 'sticker' ? null : 'sticker'))}
-                  title="贴纸"
-                  aria-label="贴纸"
+              <GlassButtonGroup size="lg" surface="liquid" aria-label="撰写工具" className="nc-composer-tools">
+                <GlassButtonGroupItem
+                  aria-label="表情"
+                  title="表情"
+                  aria-pressed={panel === 'emoji' || panel === 'sticker'}
+                  className={`px-0 nc-icon-btn ${panel === 'emoji' || panel === 'sticker' ? 'active' : ''}`}
+                  onClick={() =>
+                    setPanel((cur) => (cur === 'emoji' || cur === 'sticker' ? null : 'emoji'))
+                  }
                 >
-                  <Sticker size={18} />
-                </button>
-              )}
-
-              {!editingMessage && (
-                <button
-                  type="button"
-                  className={`nc-icon-btn ${panel === 'poll' ? 'active' : ''}`}
-                  onClick={() => setPanel((cur) => (cur === 'poll' ? null : 'poll'))}
-                  title="投票"
-                  aria-label="投票"
-                >
-                  <Vote size={18} />
-                </button>
-              )}
+                  <Smile />
+                </GlassButtonGroupItem>
+                {!editingMessage && (
+                  <GlassButtonGroupItem
+                    aria-label="贴纸"
+                    title="贴纸"
+                    aria-pressed={panel === 'sticker'}
+                    className={`px-0 nc-icon-btn ${panel === 'sticker' ? 'active' : ''}`}
+                    onClick={() => setPanel((cur) => (cur === 'sticker' ? null : 'sticker'))}
+                  >
+                    <Sticker />
+                  </GlassButtonGroupItem>
+                )}
+                {!editingMessage && (
+                  <GlassButtonGroupItem
+                    aria-label="投票"
+                    title="投票"
+                    aria-pressed={panel === 'poll'}
+                    className={`px-0 nc-icon-btn ${panel === 'poll' ? 'active' : ''}`}
+                    onClick={() => setPanel((cur) => (cur === 'poll' ? null : 'poll'))}
+                  >
+                    <Vote />
+                  </GlassButtonGroupItem>
+                )}
+                {!editingMessage && (
+                  <GlassButtonGroupItem
+                    aria-label="静音发送"
+                    title="静音发送"
+                    aria-pressed={silentMode}
+                    className={`px-0 nc-icon-btn ${silentMode ? 'active' : ''}`}
+                    onClick={() => setSilentMode((s) => !s)}
+                  >
+                    <BellOff />
+                  </GlassButtonGroupItem>
+                )}
+              </GlassButtonGroup>
 
               <textarea
                 ref={textareaRef}
@@ -735,26 +814,15 @@ export function Composer({
                 onKeyDown={handleKeyDown}
                 onPaste={handlePaste}
               />
-
-              {!editingMessage && (
-                <button
-                  type="button"
-                  className={`nc-icon-btn ${silentMode ? 'active' : ''}`}
-                  onClick={() => setSilentMode((s) => !s)}
-                  title="静音发送"
-                  aria-label="静音发送"
-                >
-                  <BellOff size={18} />
-                </button>
-              )}
             </>
           )}
         </div>
-      </div>
+      </GlassCard>
 
       {recording ? (
         <GlassButton
           size="lg"
+          surface="liquid"
           material="tinted"
           className="w-12 !px-0 bg-[#007aff] text-white dark:bg-[#2f95ff]"
           onClick={finishRecording}
@@ -765,6 +833,7 @@ export function Composer({
       ) : canSend || editingMessage ? (
         <GlassButton
           size="lg"
+          surface="liquid"
           material={silentMode ? 'clear' : 'tinted'}
           className={`w-12 !px-0 ${silentMode ? '' : 'bg-[#007aff] text-white dark:bg-[#2f95ff]'}`}
           onClick={() => submit(false)}
@@ -782,6 +851,7 @@ export function Composer({
       ) : (
         <GlassButton
           size="lg"
+          surface="liquid"
           className="w-12 !px-0"
           onClick={beginRecording}
           title="语音"
