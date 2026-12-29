@@ -12,7 +12,7 @@
   align-items: flex-end;
   gap: 8px;
   padding: 8px max(12px, env(safe-area-inset-right, 0px))
-    calc(12px + env(safe-area-inset-bottom, 0px) + var(--nc-keyboard-inset, 0px))
+    calc(12px + env(safe-area-inset-bottom, 0px))
     max(12px, env(safe-area-inset-left, 0px));
   background: transparent;
   z-index: 12;
@@ -319,7 +319,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px) + var(--nc-keyboard-inset, 0px));
+    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   }
 
   .nc-composer-card {
@@ -328,9 +328,19 @@
     order: -1;
   }
 
+  .nc-composer-row {
+    flex-wrap: wrap;
+  }
+
   .nc-composer-row textarea {
-    min-width: 0;
-    flex: 1 1 auto;
+    order: -1;
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 100%;
+  }
+
+  .nc-composer-tools {
+    width: 100%;
   }
 
   .nc-composer-dock > [aria-label='发送'],

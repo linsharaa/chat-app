@@ -153,23 +153,6 @@ export function Composer({
   }, [panelOpen]);
 
   useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const sync = () => {
-      const inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
-      document.documentElement.style.setProperty('--nc-keyboard-inset', `${inset}px`);
-    };
-    sync();
-    vv.addEventListener('resize', sync);
-    vv.addEventListener('scroll', sync);
-    return () => {
-      vv.removeEventListener('resize', sync);
-      vv.removeEventListener('scroll', sync);
-      document.documentElement.style.removeProperty('--nc-keyboard-inset');
-    };
-  }, []);
-
-  useEffect(() => {
     const stage = document.querySelector('.nc-stage');
     if (!(stage instanceof HTMLElement)) return;
     const pin = () => {

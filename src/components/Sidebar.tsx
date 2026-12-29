@@ -828,7 +828,18 @@ export function Sidebar({
       </div>
 
       {/* Floating liquid capsule: 聊天 / 通讯录 / 动态 / 我 */}
-      <nav className="nc-nav-bar-wrap" aria-label="主导航">
+      <nav
+        className="nc-nav-bar-wrap"
+        aria-label="主导航"
+        onClick={(event) => {
+          const tab = (event.target as HTMLElement | null)?.closest('[role="tab"]');
+          if (!(tab instanceof HTMLElement)) return;
+          const tabs = Array.from(event.currentTarget.querySelectorAll('[role="tab"]'));
+          const index = tabs.indexOf(tab);
+          const next = (['chats', 'contacts', 'moments', 'settings'] as const)[index];
+          if (next) onChangeNavTab(next);
+        }}
+      >
         <GlassTabBar<NavTab>
           aria-label="主导航"
           surface="liquid"

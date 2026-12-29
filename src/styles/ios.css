@@ -92,12 +92,6 @@ select {
     padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
 
-  .nc-composer-row .nc-icon-btn[aria-label='贴纸'],
-  .nc-composer-row .nc-icon-btn[aria-label='投票'],
-  .nc-composer-row .nc-icon-btn[aria-label='静音发送'] {
-    display: none;
-  }
-
   .nc-composer-row textarea {
     flex: 1 1 auto;
     min-width: 0;
