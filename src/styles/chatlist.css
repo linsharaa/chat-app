@@ -1,4 +1,4 @@
-/* Chat list folders (Telegram) + archive (WhatsApp) */
+/* Chat list folders (Telegram) + archive (WhatsApp) + liquid filter lens */
 
 .nc-filter-wrap.nc-chatlist-filters {
   justify-content: flex-start;
@@ -8,6 +8,7 @@
   -webkit-overflow-scrolling: touch;
   padding-left: 12px;
   padding-right: 12px;
+  padding-bottom: 10px;
 }
 
 .nc-filter-wrap.nc-chatlist-filters::-webkit-scrollbar {
@@ -21,14 +22,15 @@
 
 .nc-chatlist-tabs button,
 .nc-chatlist-tabs [role='radio'] {
-  padding-left: 9px;
-  padding-right: 9px;
+  min-height: 44px;
+  padding-left: 12px;
+  padding-right: 12px;
 }
 
 .nc-chatlist-count {
   font-size: 11px;
   font-weight: 600;
-  opacity: 0.7;
+  opacity: 0.78;
   font-variant-numeric: tabular-nums;
 }
 
@@ -96,4 +98,60 @@
 .nc-archive-count.unread {
   background: var(--unread-badge);
   color: #fff;
+}
+
+/* Readable chat rows over the refractive stage */
+.nc-sidebar .nc-row,
+.nc-sidebar .nc-action-row {
+  min-height: 44px;
+  color: var(--lg-app-ink, var(--text-primary));
+}
+
+.nc-sidebar .nc-row-title {
+  color: var(--lg-app-ink, var(--text-primary));
+  text-shadow: 0 0 10px color-mix(in srgb, var(--lg-panel, #fff) 70%, transparent);
+}
+
+.nc-sidebar .nc-row-preview,
+.nc-sidebar .nc-row-time {
+  color: color-mix(in srgb, var(--lg-app-ink, #0b1220) 68%, transparent);
+}
+
+.nc-sidebar .nc-row-time.unread,
+.nc-sidebar .nc-row-preview.online,
+.nc-sidebar .nc-row-preview.typing {
+  color: var(--accent, #0a66e8);
+}
+
+.nc-sidebar .nc-row,
+.nc-sidebar .nc-action-row {
+  border-radius: 16px;
+  margin: 2px 8px;
+  width: calc(100% - 16px);
+}
+
+.nc-sidebar .nc-row:hover {
+  background: color-mix(in srgb, var(--lg-panel, #fff) 55%, transparent);
+}
+
+.nc-sidebar .nc-row.active {
+  background: color-mix(in srgb, var(--accent, #0a66e8) 16%, var(--lg-panel, #fff));
+}
+
+[data-theme='dark'] .nc-sidebar .nc-row-preview,
+[data-theme='dark'] .nc-sidebar .nc-row-time {
+  color: color-mix(in srgb, var(--lg-app-ink, #f4f7fb) 72%, transparent);
+}
+
+[data-theme='dark'] .nc-sidebar .nc-row:hover {
+  background: color-mix(in srgb, var(--lg-panel, #101420) 70%, transparent);
+}
+
+[data-theme='dark'] .nc-sidebar .nc-row.active {
+  background: color-mix(in srgb, var(--accent, #7eb6ff) 22%, var(--lg-panel, #101420));
+}
+
+.nc-sidebar .nc-list-section-label {
+  color: color-mix(in srgb, var(--lg-app-ink, #0b1220) 58%, transparent);
+  background: transparent;
 }

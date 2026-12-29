@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { Avatar } from './Avatar';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassCard } from '@/components/liquid-glass/glass-card';
 import { GlassInput } from '@/components/liquid-glass/glass-input';
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import { GlassTabBar, GlassTabBarPanel } from '@/components/liquid-glass/glass-tab-bar';
@@ -303,12 +304,12 @@ export function Sidebar({
       <header className="nc-sidebar-header">
         <div className="nc-sidebar-head-left">
           <GlassButton
-            size="md"
-            surface="hybrid"
+            size="lg"
+            surface="liquid"
             onClick={onToggleTheme}
             title={theme === 'dark' ? '浅色' : '深色'}
             aria-label="切换主题"
-            className="w-10 !px-0"
+            className="w-12 !px-0"
           >
             {theme === 'dark' ? <Sun /> : <Moon />}
           </GlassButton>
@@ -319,12 +320,12 @@ export function Sidebar({
         <div className="nc-sidebar-head-right">
           {navTab === 'contacts' && (
             <GlassButton
-              size="md"
-              surface="hybrid"
+              size="lg"
+              surface="liquid"
               onClick={() => setContactSort((s) => (s === 'lastSeen' ? 'name' : 'lastSeen'))}
               title={contactSort === 'lastSeen' ? '按姓名排序' : '按上线时间排序'}
               aria-label="切换排序"
-              className="w-10 !px-0"
+              className="w-12 !px-0"
             >
               <ListFilter />
             </GlassButton>
@@ -332,12 +333,13 @@ export function Sidebar({
 
           {navTab !== 'settings' && (
             <GlassButton
-              size="md"
+              size="lg"
+              surface="liquid"
               material="tinted"
               onClick={() => (currentUser ? onOpenNewChat() : onSignIn())}
               title="新对话"
               aria-label="新对话"
-              className="w-10 !px-0 bg-[#007aff] text-white dark:bg-[#2f95ff]"
+              className="w-12 !px-0 bg-[#007aff] text-white dark:bg-[#2f95ff]"
             >
               <Plus strokeWidth={2.3} />
             </GlassButton>
@@ -348,7 +350,8 @@ export function Sidebar({
       {navTab !== 'settings' && (
         <div className="nc-search-wrap">
           <GlassInput
-            size="md"
+            size="lg"
+            surface="liquid"
             type="text"
             value={searchText}
             onValueChange={(next) => onChangeSearch(next)}
@@ -362,11 +365,12 @@ export function Sidebar({
       )}
 
       {currentUser && navTab === 'chats' && (
-        <div className="nc-filter-wrap">
+        <div className="nc-filter-wrap nc-chatlist-filters">
           <GlassTabs<FilterTab>
             aria-label="筛选对话"
             surface="liquid"
-            size="md"
+            size="lg"
+            className="nc-chatlist-tabs"
             value={filter}
             onValueChange={onChangeFilter}
             options={[
@@ -377,7 +381,7 @@ export function Sidebar({
                   <span className="inline-flex items-center gap-1">
                     <span>未读</span>
                     {totalUnreadChats > 0 && (
-                      <span className="text-[11px] font-semibold opacity-70 tabular-nums">
+                      <span className="nc-chatlist-count">
                         {totalUnreadChats > 99 ? '99+' : totalUnreadChats}
                       </span>
                     )}
@@ -396,9 +400,10 @@ export function Sidebar({
       <div className="nc-pane-scroll">
         {!currentUser && !authLoading && initError && (
           <div style={{ padding: '16px 12px' }}>
-            <div
-              className="nc-settings-group"
-              style={{ textAlign: 'center', alignItems: 'center', padding: '24px 18px', gap: 10 }}
+            <GlassCard
+              surface="liquid"
+              className="nc-settings-group relative isolate flex flex-col items-center text-center"
+              style={{ padding: '24px 18px', gap: 10 }}
             >
               <div style={{ fontSize: 15.5, fontWeight: 600 }}>连接超时</div>
               <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
@@ -406,7 +411,8 @@ export function Sidebar({
               </div>
               {onRetryInit && (
                 <GlassButton
-                  size="md"
+                  size="lg"
+                  surface="liquid"
                   material="tinted"
                   className="mt-1 w-full bg-[#007aff] text-white dark:bg-[#2f95ff]"
                   onClick={onRetryInit}
@@ -414,19 +420,21 @@ export function Sidebar({
                   重试
                 </GlassButton>
               )}
-            </div>
+            </GlassCard>
           </div>
         )}
 
         {!currentUser && !authLoading && !initError && (
           <div style={{ padding: '12px 8px' }}>
-            <div
-              className="nc-settings-group"
-              style={{ textAlign: 'center', alignItems: 'center', padding: '24px 18px' }}
+            <GlassCard
+              surface="liquid"
+              className="nc-settings-group relative isolate flex flex-col items-center text-center"
+              style={{ padding: '24px 18px' }}
             >
               <img src="/icon.svg" alt="" width={62} height={62} style={{ borderRadius: '50%' }} />
               <GlassButton
-                size="md"
+                size="lg"
+                surface="liquid"
                 material="tinted"
                 icon={<LogIn />}
                 iconPosition="start"
@@ -435,7 +443,7 @@ export function Sidebar({
               >
                 进入聊天
               </GlassButton>
-            </div>
+            </GlassCard>
           </div>
         )}
 
@@ -631,7 +639,7 @@ export function Sidebar({
         {/* === SETTINGS === */}
         {currentUser && navTab === 'settings' && (
           <div className="nc-settings-pane">
-            <div className="nc-profile-hero">
+            <GlassCard surface="liquid" className="nc-profile-hero relative isolate">
               <Avatar
                 name={currentUser.displayName}
                 photoURL={currentUser.photoURL}
@@ -643,26 +651,18 @@ export function Sidebar({
               </div>
               <button
                 type="button"
+                className="nc-profile-handle"
                 onClick={() => {
                   navigator.clipboard.writeText(`@${currentUser.handle}`);
                   onNotify(`已复制 @${currentUser.handle}`);
-                }}
-                style={{
-                  border: 'none',
-                  background: 'transparent',
-                  color: 'var(--accent)',
-                  fontSize: 13.5,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
                 }}
               >
                 <span>@{currentUser.handle}</span>
                 <Copy size={13} />
               </button>
-            </div>
+            </GlassCard>
 
-            <div className="nc-settings-group">
+            <GlassCard surface="liquid" className="nc-settings-group relative isolate">
               <button
                 type="button"
                 className="nc-settings-link"
@@ -685,13 +685,14 @@ export function Sidebar({
                 </span>
                 <ChevronRight size={17} color="var(--text-muted)" />
               </button>
-            </div>
+            </GlassCard>
 
-            <div className="nc-settings-group">
+            <GlassCard surface="liquid" className="nc-settings-group relative isolate">
               <div className="nc-field">
                 <label>昵称</label>
                 <GlassInput
-                  size="md"
+                  size="lg"
+                  surface="liquid"
                   type="text"
                   value={editName}
                   onValueChange={setEditName}
@@ -703,7 +704,8 @@ export function Sidebar({
               <div className="nc-field">
                 <label>用户名</label>
                 <GlassInput
-                  size="md"
+                  size="lg"
+                  surface="liquid"
                   type="text"
                   value={editHandle}
                   onValueChange={setEditHandle}
@@ -715,7 +717,8 @@ export function Sidebar({
               <div className="nc-field">
                 <label>简介</label>
                 <GlassInput
-                  size="md"
+                  size="lg"
+                  surface="liquid"
                   type="text"
                   value={editBio}
                   onValueChange={setEditBio}
@@ -729,7 +732,8 @@ export function Sidebar({
                 <div style={{ fontSize: 13, color: 'var(--danger)' }}>{settingsErr}</div>
               )}
               <GlassButton
-                size="md"
+                size="lg"
+                surface="liquid"
                 material="tinted"
                 className="w-full bg-[#007aff] text-white dark:bg-[#2f95ff]"
                 disabled={savingSettings}
@@ -737,14 +741,14 @@ export function Sidebar({
               >
                 {savingSettings ? '保存中...' : '保存'}
               </GlassButton>
-            </div>
+            </GlassCard>
 
-            <div className="nc-settings-group">
+            <GlassCard surface="liquid" className="nc-settings-group relative isolate">
               <div className="nc-switch-row">
                 <Switch
                   label="已读回执"
                   labelSide="left"
-                  size="md"
+                  size="lg"
                   theme={theme}
                   color={theme === 'dark' ? '#2f95ff' : '#007aff'}
                   checked={editReceipts}
@@ -766,7 +770,7 @@ export function Sidebar({
                 <Switch
                   label="提示音"
                   labelSide="left"
-                  size="md"
+                  size="lg"
                   theme={theme}
                   color={theme === 'dark' ? '#2f95ff' : '#007aff'}
                   checked={editSound}
@@ -788,7 +792,7 @@ export function Sidebar({
                 <Switch
                   label="桌面通知"
                   labelSide="left"
-                  size="md"
+                  size="lg"
                   theme={theme}
                   color={theme === 'dark' ? '#2f95ff' : '#007aff'}
                   checked={desktopNotify}
@@ -800,17 +804,18 @@ export function Sidebar({
                 <Switch
                   label="深色模式"
                   labelSide="left"
-                  size="md"
+                  size="lg"
                   theme={theme}
                   color={theme === 'dark' ? '#2f95ff' : '#007aff'}
                   checked={theme === 'dark'}
                   onChange={() => onToggleTheme()}
                 />
               </div>
-            </div>
+            </GlassCard>
 
             <GlassButton
-              size="md"
+              size="lg"
+              surface="liquid"
               icon={<LogOut />}
               iconPosition="start"
               className="w-full text-[#ff3b30] dark:text-[#ff453a]"
@@ -822,7 +827,7 @@ export function Sidebar({
         )}
       </div>
 
-      {/* === WeChat-like 4-tab bottom bar: 聊天 / 通讯录 / 动态 / 我 === */}
+      {/* Floating liquid capsule: 聊天 / 通讯录 / 动态 / 我 */}
       <nav className="nc-nav-bar-wrap" aria-label="主导航">
         <GlassTabBar<NavTab>
           aria-label="主导航"
