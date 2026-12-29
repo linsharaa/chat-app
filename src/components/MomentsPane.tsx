@@ -13,6 +13,7 @@ import {
 import { ImagePlus, Send, X } from 'lucide-react';
 import { Avatar } from './Avatar';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassCard } from '@/components/liquid-glass/glass-card';
 import { postStatus, viewStatus } from '../lib/plusApi';
 import { prepareFileAttachment, type PreparedMedia } from '../lib/media';
 import type { StatusItem, UserProfile } from '../types/chat';
@@ -353,72 +354,80 @@ export function MomentsPane({
         <p className="mm-subtitle">好友动态会保留 24 小时</p>
       </header>
 
-      <form className="mm-composer" onSubmit={onSubmit}>
-        <div className="mm-composer-top">
-          <Avatar name={myName} photoURL={me?.photoURL} seed={currentUid} size={40} />
-          <textarea
-            ref={textareaRef}
-            className="mm-composer-input"
-            rows={2}
-            maxLength={TEXT_MAX}
-            value={draft}
-            placeholder="分享此刻的想法…"
-            onChange={(e) => setDraft(e.target.value.slice(0, TEXT_MAX))}
-            onKeyDown={onComposerKey}
-            onPaste={onPaste}
-            disabled={posting}
-          />
-        </div>
-
-        {pendingImage && (
-          <div className="mm-composer-preview">
-            <img src={pendingImage.dataUrl} alt="待发布图片" />
-            <button
-              type="button"
-              className="mm-preview-remove"
-              onClick={() => setPendingImage(null)}
-              aria-label="移除图片"
-            >
-              <X size={14} />
-            </button>
+      <form className="mm-composer-shell" onSubmit={onSubmit}>
+        <GlassCard surface="liquid" className="mm-composer rounded-[24px]">
+          <div className="mm-composer-top">
+            <Avatar name={myName} photoURL={me?.photoURL} seed={currentUid} size={40} />
+            <textarea
+              ref={textareaRef}
+              className="mm-composer-input"
+              rows={2}
+              maxLength={TEXT_MAX}
+              value={draft}
+              placeholder="分享此刻的想法…"
+              onChange={(e) => setDraft(e.target.value.slice(0, TEXT_MAX))}
+              onKeyDown={onComposerKey}
+              onPaste={onPaste}
+              disabled={posting}
+            />
           </div>
-        )}
 
-        <div className="mm-composer-bar">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={(e) => void onPickFile(e)}
-          />
-          <GlassButton
-            type="button"
-            size="sm"
-            className="mm-attach-btn"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={posting || attaching}
-            title="添加图片"
-            aria-label="添加图片"
-          >
-            <ImagePlus size={16} />
-            <span>{attaching ? '处理中' : '图片'}</span>
-          </GlassButton>
-          <span className="mm-char-count">
-            {draft.trim().length}/{TEXT_MAX}
-          </span>
-          <GlassButton
-            type="submit"
-            size="sm"
-            material="tinted"
-            className="mm-post-btn bg-[#07c160] text-white"
-            disabled={!canPost}
-            aria-label="发布动态"
-          >
-            <Send size={15} />
-            <span>{posting ? '发布中' : '发布'}</span>
-          </GlassButton>
-        </div>
+          {pendingImage && (
+            <div className="mm-composer-preview">
+              <img src={pendingImage.dataUrl} alt="待发布图片" />
+              <GlassButton
+                type="button"
+                size="lg"
+                surface="liquid"
+                className="mm-preview-remove w-12 !px-0"
+                onClick={() => setPendingImage(null)}
+                aria-label="移除图片"
+              >
+                <X />
+              </GlassButton>
+            </div>
+          )}
+
+          <div className="mm-composer-bar">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(e) => void onPickFile(e)}
+            />
+            <GlassButton
+              type="button"
+              size="lg"
+              surface="liquid"
+              className="mm-attach-btn"
+              icon={<ImagePlus />}
+              iconPosition="start"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={posting || attaching}
+              title="添加图片"
+              aria-label="添加图片"
+            >
+              {attaching ? '处理中' : '图片'}
+            </GlassButton>
+            <span className="mm-char-count">
+              {draft.trim().length}/{TEXT_MAX}
+            </span>
+            <GlassButton
+              type="submit"
+              size="lg"
+              surface="liquid"
+              material="tinted"
+              className="mm-post-btn bg-[#07c160] text-white"
+              icon={<Send />}
+              iconPosition="start"
+              disabled={!canPost}
+              aria-label="发布动态"
+            >
+              {posting ? '发布中' : '发布'}
+            </GlassButton>
+          </div>
+        </GlassCard>
       </form>
 
       {groups.length > 0 && (
@@ -463,10 +472,10 @@ export function MomentsPane({
 
       <div className="mm-feed">
         {liveStatuses.length === 0 ? (
-          <div className="mm-empty">
+          <GlassCard surface="liquid" className="mm-empty rounded-[24px]">
             <div className="mm-empty-title">还没有动态</div>
             <p className="mm-empty-copy">发布一条动态，或等好友分享近况。内容会在 24 小时后自动消失。</p>
-          </div>
+          </GlassCard>
         ) : (
           liveStatuses.map((item) => {
             const name = authorName(item.uid, usersById, currentUid);
@@ -475,9 +484,10 @@ export function MomentsPane({
             const group = groups.find((entry) => entry.uid === item.uid);
             const indexInGroup = group ? group.items.findIndex((entry) => entry.id === item.id) : 0;
             return (
-              <article
+              <GlassCard
                 key={item.id}
-                className={`mm-card ${seen ? 'seen' : 'unseen'}`}
+                surface="liquid"
+                className={`mm-card rounded-[22px] ${seen ? 'seen' : 'unseen'}`}
                 onClick={() => openGroup(item.uid, Math.max(0, indexInGroup))}
               >
                 <button
@@ -514,7 +524,7 @@ export function MomentsPane({
                     </div>
                   )}
                 </div>
-              </article>
+              </GlassCard>
             );
           })
         )}
@@ -548,9 +558,16 @@ export function MomentsPane({
                 {formatStatusTime(viewerItem.createdAt)} · {remainingLabel(viewerItem.expiresAt, now)}
               </div>
             </div>
-            <button type="button" className="mm-viewer-close" onClick={closeViewer} aria-label="关闭">
-              <X size={20} />
-            </button>
+            <GlassButton
+              type="button"
+              size="lg"
+              surface="liquid"
+              className="mm-viewer-close w-12 !px-0"
+              onClick={closeViewer}
+              aria-label="关闭"
+            >
+              <X />
+            </GlassButton>
           </div>
           <div className="mm-viewer-stage">
             <button

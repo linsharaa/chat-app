@@ -9,6 +9,10 @@ import {
   UserRound,
 } from 'lucide-react';
 import { Avatar } from './Avatar';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassCard } from '@/components/liquid-glass/glass-card';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import { updateContact } from '../lib/plusApi';
 import { formatLastSeen, tsToDate } from '../lib/utils';
 import type { ContactRelation, UserProfile } from '../types/chat';
@@ -138,6 +142,7 @@ export function ContactsPane(props: {
     props;
 
   const [query, setQuery] = useState('');
+  const [listTab, setListTab] = useState<'all' | 'starred' | 'blocked'>('all');
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
   const [remarkDraft, setRemarkDraft] = useState('');
   const [editingRemark, setEditingRemark] = useState(false);
@@ -296,21 +301,24 @@ export function ContactsPane(props: {
     return (
       <div className="nc-contacts">
         <header className="nc-contacts-head">
-          <button
+          <GlassButton
             type="button"
+            size="lg"
+            surface="liquid"
             className="nc-contacts-back"
+            icon={<ChevronLeft />}
+            iconPosition="start"
             onClick={closeProfile}
             aria-label="返回通讯录"
           >
-            <ChevronLeft size={20} />
-            <span>通讯录</span>
-          </button>
+            通讯录
+          </GlassButton>
           <h2 className="nc-contacts-title">详细资料</h2>
           <span className="nc-contacts-head-spacer" />
         </header>
 
         <div className="nc-contacts-profile">
-          <div className="nc-contacts-hero">
+          <GlassCard surface="liquid" className="nc-contacts-hero rounded-[24px]">
             <Avatar
               name={name}
               photoURL={user.photoURL}
@@ -333,38 +341,62 @@ export function ContactsPane(props: {
                 {relation.blocked ? '已加入黑名单' : formatLastSeen(user.lastSeenAt)}
               </div>
             </div>
-          </div>
+          </GlassCard>
 
-          {user.bio.trim() && <p className="nc-contacts-bio">{user.bio}</p>}
+          {user.bio.trim() && (
+            <GlassCard surface="liquid" className="nc-contacts-bio rounded-[20px]">
+              {user.bio}
+            </GlassCard>
+          )}
 
-          <button
+          <GlassButton
             type="button"
-            className="nc-contacts-primary"
+            size="lg"
+            surface="liquid"
+            material="tinted"
+            className="nc-contacts-primary w-full bg-[#0a66e8] text-white"
+            icon={<MessageCircle />}
+            iconPosition="start"
             disabled={busy || relation.blocked}
             onClick={() => startChat(user.uid, relation.blocked)}
           >
-            <MessageCircle size={18} />
             发消息
-          </button>
+          </GlassButton>
           {relation.blocked && (
             <p className="nc-contacts-hint">移出黑名单后可发消息</p>
           )}
 
-          <div className="nc-contacts-actions">
-            <div className="nc-contacts-action">
+          <GlassCard surface="liquid" className="nc-contacts-actions rounded-[22px]">
+            <div
+              className={`nc-contacts-action${editingRemark ? ' is-editing' : ''}`}
+              onClick={() => {
+                if (editingRemark) return;
+                setRemarkDraft(relation.remark);
+                setEditingRemark(true);
+              }}
+            >
               <div className="nc-contacts-action-label">
                 <Pencil size={16} />
                 <span>备注</span>
               </div>
               {editingRemark ? (
-                <div className="nc-contacts-remark-edit">
-                  <input
+                <div
+                  className="nc-contacts-remark-edit"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <GlassInput
+                    size="lg"
+                    surface="liquid"
                     value={remarkDraft}
                     maxLength={40}
                     autoFocus
                     placeholder="添加备注名"
                     aria-label="备注"
-                    onChange={(e) => setRemarkDraft(e.target.value)}
+                    clearLabel="清除备注"
+                    shake={false}
+                    className="nc-contacts-remark-input w-full"
+                    inputClassName="!text-[16px]"
+                    onValueChange={setRemarkDraft}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') void saveRemark();
                       if (e.key === 'Escape') {
@@ -373,25 +405,36 @@ export function ContactsPane(props: {
                       }
                     }}
                   />
-                  <button type="button" disabled={busy} onClick={() => void saveRemark()}>
-                    保存
-                  </button>
-                  <button
-                    type="button"
-                    className="is-muted"
-                    onClick={() => {
-                      setEditingRemark(false);
-                      setRemarkDraft(relation.remark);
-                    }}
-                  >
-                    取消
-                  </button>
+                  <div className="nc-contacts-remark-btns">
+                    <GlassButton
+                      type="button"
+                      size="lg"
+                      surface="liquid"
+                      disabled={busy}
+                      onClick={() => void saveRemark()}
+                    >
+                      保存
+                    </GlassButton>
+                    <GlassButton
+                      type="button"
+                      size="lg"
+                      surface="liquid"
+                      className="is-muted"
+                      onClick={() => {
+                        setEditingRemark(false);
+                        setRemarkDraft(relation.remark);
+                      }}
+                    >
+                      取消
+                    </GlassButton>
+                  </div>
                 </div>
               ) : (
                 <button
                   type="button"
                   className="nc-contacts-action-value"
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.stopPropagation();
                     setRemarkDraft(relation.remark);
                     setEditingRemark(true);
                   }}
@@ -428,9 +471,12 @@ export function ContactsPane(props: {
                   将「{name}」加入黑名单后，对方将无法给你发消息。确定加入黑名单？
                 </p>
                 <div className="nc-contacts-confirm-btns">
-                  <button
+                  <GlassButton
                     type="button"
-                    className="is-danger"
+                    size="lg"
+                    surface="liquid"
+                    material="tinted"
+                    className="is-danger bg-[#dc2626] text-white"
                     disabled={busy}
                     onClick={() => {
                       setConfirmBlock(false);
@@ -438,10 +484,15 @@ export function ContactsPane(props: {
                     }}
                   >
                     加入黑名单
-                  </button>
-                  <button type="button" onClick={() => setConfirmBlock(false)}>
+                  </GlassButton>
+                  <GlassButton
+                    type="button"
+                    size="lg"
+                    surface="liquid"
+                    onClick={() => setConfirmBlock(false)}
+                  >
                     取消
-                  </button>
+                  </GlassButton>
                 </div>
               </div>
             ) : (
@@ -463,7 +514,7 @@ export function ContactsPane(props: {
                 </div>
               </button>
             )}
-          </div>
+          </GlassCard>
         </div>
       </div>
     );
@@ -485,27 +536,45 @@ export function ContactsPane(props: {
       </header>
 
       <div className="nc-contacts-search">
-        <Search size={16} />
-        <input
+        <GlassInput
+          size="lg"
+          surface="liquid"
           type="search"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onValueChange={setQuery}
+          start={<Search />}
           placeholder="搜索姓名、用户名或备注"
           aria-label="搜索联系人"
+          clearLabel="清除"
+          shake={false}
+          className="w-full"
+          inputClassName="!text-[16px]"
         />
-        {query && (
-          <button type="button" className="nc-contacts-clear" onClick={() => setQuery('')}>
-            清除
-          </button>
-        )}
       </div>
+
+      {!searching && (
+        <div className="nc-contacts-tabs">
+          <GlassTabs<'all' | 'starred' | 'blocked'>
+            aria-label="筛选联系人"
+            surface="liquid"
+            size="lg"
+            value={listTab}
+            onValueChange={setListTab}
+            options={[
+              { value: 'all', label: '全部' },
+              { value: 'starred', label: '星标' },
+              { value: 'blocked', label: '黑名单' },
+            ]}
+          />
+        </div>
+      )}
 
       <div className="nc-contacts-body">
         <div className="nc-contacts-scroll">
           {empty ? (
-            <div className="nc-contacts-empty">
+            <GlassCard surface="liquid" className="nc-contacts-empty rounded-[22px]">
               {searching ? '无结果' : '暂无联系人'}
-            </div>
+            </GlassCard>
           ) : searching ? (
             <section>
               <div className="nc-contacts-section">搜索结果</div>
@@ -513,6 +582,28 @@ export function ContactsPane(props: {
                 renderRow(row, row.relation.blocked ? '黑名单' : undefined)
               )}
             </section>
+          ) : listTab === 'starred' ? (
+            starred.length === 0 ? (
+              <GlassCard surface="liquid" className="nc-contacts-empty rounded-[22px]">
+                暂无星标朋友
+              </GlassCard>
+            ) : (
+              <section id="nc-contacts-starred">
+                <div className="nc-contacts-section">星标朋友</div>
+                {starred.map((row) => renderRow(row))}
+              </section>
+            )
+          ) : listTab === 'blocked' ? (
+            blocked.length === 0 ? (
+              <GlassCard surface="liquid" className="nc-contacts-empty rounded-[22px]">
+                暂无黑名单
+              </GlassCard>
+            ) : (
+              <section id="nc-contacts-blocked">
+                <div className="nc-contacts-section">黑名单</div>
+                {blocked.map((row) => renderRow(row, '已拉黑'))}
+              </section>
+            )
           ) : (
             <>
               {starred.length > 0 && (
@@ -539,7 +630,7 @@ export function ContactsPane(props: {
           )}
         </div>
 
-        {!searching && !empty && (
+        {!searching && !empty && listTab === 'all' && (
           <nav className="nc-contacts-index" aria-label="字母索引">
             {INDEX_LETTERS.map((letter) => {
               const enabled =

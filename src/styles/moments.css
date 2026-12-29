@@ -3,13 +3,27 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: var(--bg-app, #ffffff);
-  color: var(--text-primary, #111827);
+  background:
+    radial-gradient(circle at 14% 10%, rgba(56, 132, 255, 0.22), transparent 42%),
+    radial-gradient(circle at 88% 18%, rgba(132, 92, 255, 0.18), transparent 40%),
+    radial-gradient(circle at 22% 86%, rgba(32, 196, 196, 0.16), transparent 44%),
+    transparent;
+  color: var(--lg-app-ink, var(--text-primary, #111827));
   position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-theme='dark'] .mm-pane {
+  background:
+    radial-gradient(circle at 14% 10%, rgba(48, 118, 255, 0.2), transparent 42%),
+    radial-gradient(circle at 88% 18%, rgba(124, 84, 255, 0.16), transparent 40%),
+    radial-gradient(circle at 22% 86%, rgba(24, 176, 186, 0.14), transparent 44%),
+    transparent;
 }
 
 .mm-header {
-  padding: 16px 18px 8px;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) 8px
+    max(18px, env(safe-area-inset-left, 0px));
   flex-shrink: 0;
 }
 
@@ -26,17 +40,19 @@
   color: var(--text-muted, #919aa6);
 }
 
+.mm-composer-shell {
+  margin: 8px max(14px, env(safe-area-inset-right, 0px)) 10px max(14px, env(safe-area-inset-left, 0px));
+  flex-shrink: 0;
+}
+
 .mm-composer {
-  margin: 8px 14px 10px;
   padding: 12px;
-  border-radius: 18px;
-  background: var(--bg-surface, #ffffff);
-  border: 1px solid var(--border, rgba(15, 23, 42, 0.08));
-  box-shadow: var(--glass-pill-shadow, 0 4px 16px rgba(15, 23, 42, 0.06));
   display: flex;
   flex-direction: column;
   gap: 10px;
-  flex-shrink: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
 .mm-composer-top {
@@ -52,7 +68,7 @@
   border: 0;
   outline: none;
   background: transparent;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.45;
   color: inherit;
   min-height: 44px;
@@ -80,21 +96,13 @@
   position: absolute;
   top: 6px;
   right: 6px;
-  width: 22px;
-  height: 22px;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(15, 23, 42, 0.62);
-  color: #fff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .mm-composer-bar {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 48px;
 }
 
 .mm-attach-btn,
@@ -102,6 +110,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 44px;
 }
 
 .mm-char-count {
@@ -115,9 +124,10 @@
   display: flex;
   gap: 12px;
   overflow-x: auto;
-  padding: 6px 16px 12px;
+  padding: 6px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px));
   flex-shrink: 0;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
 
 .mm-rings::-webkit-scrollbar {
@@ -129,11 +139,19 @@
   background: transparent;
   padding: 0;
   width: 68px;
+  min-width: 68px;
+  min-height: 44px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
   color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.mm-ring:active {
+  transform: scale(0.97);
 }
 
 .mm-ring-avatar {
@@ -181,7 +199,7 @@
   line-height: 18px;
   text-align: center;
   font-weight: 700;
-  box-shadow: 0 0 0 2px var(--bg-app, #fff);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7);
 }
 
 .mm-ring-name {
@@ -198,7 +216,9 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 4px 12px 24px;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px max(12px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px))
+    max(12px, env(safe-area-inset-left, 0px));
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -208,8 +228,7 @@
   margin: 28px 8px;
   padding: 28px 18px;
   text-align: center;
-  border-radius: 18px;
-  background: var(--bg-grouped, #f3f5f8);
+  background: transparent;
 }
 
 .mm-empty-title {
@@ -228,10 +247,14 @@
   display: flex;
   gap: 10px;
   padding: 12px;
-  border-radius: 16px;
-  background: var(--bg-surface, #ffffff);
-  border: 1px solid var(--separator, rgba(15, 23, 42, 0.06));
   cursor: pointer;
+  background: transparent;
+  border: 0;
+  touch-action: manipulation;
+}
+
+.mm-card:active {
+  transform: scale(0.992);
 }
 
 .mm-card.unseen {
@@ -242,7 +265,11 @@
   border: 0;
   background: transparent;
   padding: 0;
+  min-width: 44px;
+  min-height: 44px;
   height: fit-content;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
 .mm-card-body {
@@ -321,6 +348,10 @@
   color: #fff;
   display: flex;
   flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
 .mm-viewer-progress {
@@ -348,6 +379,7 @@
   align-items: center;
   gap: 10px;
   padding: 12px;
+  min-height: 56px;
 }
 
 .mm-viewer-who {
@@ -367,15 +399,7 @@
 }
 
 .mm-viewer-close {
-  width: 34px;
-  height: 34px;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  flex-shrink: 0;
 }
 
 .mm-viewer-stage {
@@ -395,9 +419,11 @@
   top: 0;
   bottom: 0;
   width: 34%;
+  min-width: 44px;
   border: 0;
   background: transparent;
   z-index: 2;
+  touch-action: manipulation;
 }
 
 .mm-viewer-hit.left {
@@ -427,6 +453,6 @@
 
 @media (max-width: 720px) {
   .mm-header {
-    padding-top: calc(12px + env(safe-area-inset-top));
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
   }
 }

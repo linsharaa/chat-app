@@ -2,6 +2,8 @@ import React, { useMemo } from 'react';
 import type { JSX } from 'react';
 import { ArrowLeft, Star } from 'lucide-react';
 import { formatSidebarTime } from '../lib/utils';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassCard } from '@/components/liquid-glass/glass-card';
 import type { Conversation, StarredMessage, UserProfile } from '../types/chat';
 import '../styles/starred.css';
 
@@ -43,9 +45,16 @@ export function StarredPane(props: {
     <section className="nc-starred-pane" aria-label="收藏消息">
       <header className="nc-starred-header">
         {onClose && (
-          <button type="button" className="nc-starred-back" onClick={onClose} aria-label="返回">
-            <ArrowLeft size={18} />
-          </button>
+          <GlassButton
+            type="button"
+            size="lg"
+            surface="liquid"
+            className="nc-starred-back w-12 !px-0"
+            onClick={onClose}
+            aria-label="返回"
+          >
+            <ArrowLeft />
+          </GlassButton>
         )}
         <span className="nc-starred-header-icon" aria-hidden="true">
           <Star size={16} fill="currentColor" />
@@ -56,23 +65,31 @@ export function StarredPane(props: {
 
       <div className="nc-starred-list nc-pane-scroll">
         {items.length === 0 ? (
-          <div className="nc-starred-empty">
+          <GlassCard surface="liquid" className="nc-starred-empty rounded-[24px]">
             <span className="nc-starred-empty-icon" aria-hidden="true">
               <Star size={26} />
             </span>
             <p>暂无收藏消息</p>
             <span>在消息上长按或右键，选择「收藏」</span>
-          </div>
+          </GlassCard>
         ) : (
           items.map((star) => {
             const title = conversationTitle(convById.get(star.conversationId), currentUid, usersById);
             const preview = star.preview?.trim() || '消息';
             return (
-              <button
+              <GlassCard
                 key={`${star.conversationId}:${star.messageId}`}
-                type="button"
-                className="nc-starred-row"
+                surface="liquid"
+                className="nc-starred-row rounded-[20px]"
+                role="button"
+                tabIndex={0}
                 onClick={() => onOpen(star.conversationId, star.messageId)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onOpen(star.conversationId, star.messageId);
+                  }
+                }}
               >
                 <span className="nc-starred-icon" aria-hidden="true">
                   <Star size={16} fill="currentColor" />
@@ -84,7 +101,7 @@ export function StarredPane(props: {
                   </span>
                   <span className="nc-starred-preview">{preview}</span>
                 </span>
-              </button>
+              </GlassCard>
             );
           })
         )}
