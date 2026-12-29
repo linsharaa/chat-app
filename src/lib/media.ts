@@ -1,6 +1,5 @@
-import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from './firebase';
-import type { ChatMediaDoc, MediaMeta } from '../types/chat';
+import { api } from './api';
+import type { MediaMeta } from '../types/chat';
 
 const MAX_DATA_URL_CHARS = 900_000;
 const MAX_RAW_FILE_BYTES = 520 * 1024;
@@ -44,7 +43,6 @@ export function compressImageFile(file: Blob, fileName = 'image.webp'): Promise<
       }
 
       if (dataUrl.length > MAX_DATA_URL_CHARS) {
-        // Fallback downscale
         const scale = 0.65;
         canvas.width = Math.max(1, Math.round(width * scale));
         canvas.height = Math.max(1, Math.round(height * scale));
@@ -111,42 +109,27 @@ export async function prepareFileAttachment(file: File): Promise<PreparedMedia> 
 export async function uploadMediaBlob(
   convId: string,
   mediaId: string,
-  uploaderId: string,
+  _uploaderId: string,
   prepared: PreparedMedia
 ): Promise<void> {
-  const path = `conversations/${convId}/media/${mediaId}`;
-  try {
-    await setDoc(doc(db, 'conversations', convId, 'media', mediaId), {
-      uploaderId,
-      fileName: prepared.meta.fileName,
-      mimeType: prepared.meta.mimeType,
-      sizeBytes: prepared.meta.sizeBytes,
-      dataUrl: prepared.dataUrl,
-      createdAt: serverTimestamp(),
-    });
-    mediaCache.set(`${convId}/${mediaId}`, prepared.dataUrl);
-  } catch (err) {
-    handleFirestoreError(err, OperationType.CREATE, path);
-  }
+  mediaCache.set(`${convId}/${mediaId}`, prepared.dataUrl);
 }
 
 export async function fetchMediaDataUrl(convId: string, mediaId: string): Promise<string | null> {
   const key = `${convId}/${mediaId}`;
   const cached = mediaCache.get(key);
   if (cached) return cached;
-
-  const path = `conversations/${convId}/media/${mediaId}`;
   try {
-    const snap = await getDoc(doc(db, 'conversations', convId, 'media', mediaId));
-    if (!snap.exists()) return null;
-    const data = snap.data() as ChatMediaDoc;
+    const data = await api<{ dataUrl?: string }>(
+      `/api/conversations/${encodeURIComponent(convId)}/media/${encodeURIComponent(mediaId)}`
+    );
     if (data.dataUrl) {
       mediaCache.set(key, data.dataUrl);
       return data.dataUrl;
     }
     return null;
-  } catch (err) {
-    handleFirestoreError(err, OperationType.GET, path);
+  } catch {
+    return null;
   }
 }
 
