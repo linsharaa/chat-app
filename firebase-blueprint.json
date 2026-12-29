@@ -1,0 +1,341 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Authenticated messenger user profile and preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "maxLength": 128
+        },
+        "handle": {
+          "type": "string",
+          "description": "Unique lowercase username for starting chats.",
+          "maxLength": 24,
+          "pattern": "^[a-z0-9_]{3,24}$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display name.",
+          "maxLength": 60
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Avatar URL.",
+          "maxLength": 500
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short user bio or status message.",
+          "maxLength": 160
+        },
+        "readReceiptsEnabled": {
+          "type": "boolean",
+          "description": "Whether WhatsApp-style symmetric read receipts are enabled."
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "description": "Timestamp of last activity."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when profile was created."
+        }
+      },
+      "required": ["uid", "handle", "displayName", "readReceiptsEnabled"]
+    },
+    "UserPrivatePrefs": {
+      "title": "User Private Preferences",
+      "description": "Owner-only UI preferences separated from discoverable user profiles.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "soundEnabled": {
+          "type": "boolean"
+        },
+        "theme": {
+          "type": "string",
+          "pattern": "^(light|dark)$"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": ["uid", "soundEnabled", "theme"]
+    },
+    "HandleReservation": {
+      "title": "Handle Reservation",
+      "description": "Atomic unique reservation mapping a lowercase handle to a user UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when reserved."
+        }
+      },
+      "required": ["uid"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Direct, group, or saved messages conversation header.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "type": {
+          "type": "string",
+          "pattern": "^(saved|direct|group)$"
+        },
+        "memberIds": {
+          "type": "array",
+          "description": "UIDs participating in this conversation."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "disappearingTtlSeconds": {
+          "type": "number",
+          "description": "0 (off), 60 (1m), 86400 (24h), or 604800 (7d)."
+        },
+        "messageSeq": {
+          "type": "number",
+          "description": "Monotonically increasing message sequence counter."
+        },
+        "pinnedMessageId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "pinnedMessagePreview": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "lastMessageId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "lastMessageText": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "lastMessageSenderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "lastMessageType": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "lastMessageSilent": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "type", "memberIds", "createdBy", "disappearingTtlSeconds", "messageSeq", "lastMessageId"]
+    },
+    "UserConvState": {
+      "title": "Private Per-Conversation State",
+      "description": "Owner-only pin, mute, unsent cloud draft, and private read cursor for a conversation.",
+      "type": "object",
+      "properties": {
+        "convId": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "isPinned": {
+          "type": "boolean"
+        },
+        "isMuted": {
+          "type": "boolean"
+        },
+        "draftText": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "privateReadSeq": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": ["convId", "isPinned", "isMuted", "draftText", "privateReadSeq"]
+    },
+    "ConversationMember": {
+      "title": "Conversation Member Shared State",
+      "description": "Peer-visible typing indicator and delivery/read sequence cursors.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "role": {
+          "type": "string",
+          "pattern": "^(owner|member)$"
+        },
+        "lastDeliveredSeq": {
+          "type": "number"
+        },
+        "lastReadSeq": {
+          "type": "number"
+        },
+        "typingAt": {
+          "type": "string"
+        },
+        "joinedAt": {
+          "type": "string"
+        }
+      },
+      "required": ["uid", "role", "lastDeliveredSeq", "lastReadSeq"]
+    },
+    "ChatMessage": {
+      "title": "Chat Message",
+      "description": "Individual message inside a conversation.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "conversationId": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "senderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "seq": {
+          "type": "number"
+        },
+        "type": {
+          "type": "string",
+          "pattern": "^(text|image|voice|file|system)$"
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "mediaId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "mediaMeta": {
+          "type": "object"
+        },
+        "replyTo": {
+          "type": "object"
+        },
+        "forwardedFrom": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "reactions": {
+          "type": "object"
+        },
+        "isSilent": {
+          "type": "boolean"
+        },
+        "editedAt": {
+          "type": "string"
+        },
+        "deletedAt": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "conversationId", "senderId", "seq", "type", "content", "reactions", "isSilent"]
+    },
+    "ChatMedia": {
+      "title": "Chat Media Blob",
+      "description": "Compressed image, voice clip, or small file scoped to a conversation.",
+      "type": "object",
+      "properties": {
+        "uploaderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "mimeType": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "sizeBytes": {
+          "type": "number"
+        },
+        "dataUrl": {
+          "type": "string",
+          "maxLength": 950000
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      },
+      "required": ["uploaderId", "fileName", "mimeType", "sizeBytes", "dataUrl"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "UserProfile",
+      "description": "Publicly searchable non-PII user profiles for authenticated users; self-editable only."
+    },
+    "/users_private/{uid}": {
+      "schema": "UserPrivatePrefs",
+      "description": "Owner-only UI preferences (theme, sound)."
+    },
+    "/users_private/{uid}/conv_state/{convId}": {
+      "schema": "UserConvState",
+      "description": "Owner-only per-conversation drafts, mute/pin flags, and private unread cursor."
+    },
+    "/handles/{handle}": {
+      "schema": "HandleReservation",
+      "description": "Atomic unique handle reservation table."
+    },
+    "/conversations/{convId}": {
+      "schema": "Conversation",
+      "description": "Direct, group, and saved-messages conversations accessible only to memberIds."
+    },
+    "/conversations/{convId}/members/{memberUid}": {
+      "schema": "ConversationMember",
+      "description": "Member-specific read/delivered cursors, typing indicator, pin, mute, and cloud draft."
+    },
+    "/conversations/{convId}/messages/{msgId}": {
+      "schema": "ChatMessage",
+      "description": "Ordered message stream scoped to conversation members."
+    },
+    "/conversations/{convId}/media/{mediaId}": {
+      "schema": "ChatMedia",
+      "description": "Conversation-scoped compressed media attachments accessible only to members."
+    }
+  }
+}
