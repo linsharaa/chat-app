@@ -1,4 +1,6 @@
-import type { Timestamp } from 'firebase/firestore';
+import { hydrateTimestamp, type TimestampLike } from './timestamp';
+
+type Timestamp = TimestampLike;
 
 const AVATAR_PALETTE = [
   '#00A884',
@@ -30,9 +32,8 @@ export function getInitials(name: string): string {
 }
 
 export function tsToDate(ts: Timestamp | null | undefined): Date | null {
-  if (!ts) return null;
-  if (typeof ts.toDate === 'function') return ts.toDate();
-  return null;
+  const hydrated = hydrateTimestamp(ts);
+  return hydrated ? hydrated.toDate() : null;
 }
 
 export function formatClock(ts: Timestamp | null | undefined): string {

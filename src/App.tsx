@@ -1,47 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
-import {
-  collection,
-  doc,
-  limit,
-  limitToLast,
-  onSnapshot,
-  orderBy,
-  query,
-  serverTimestamp,
-  where,
-  type Unsubscribe,
-} from 'firebase/firestore';
 import {
   ArrowDown,
   ArrowLeft,
-  ExternalLink,
   Info,
-  Moon,
   Pin,
   Search,
-  Sun,
   Timer,
   X,
 } from 'lucide-react';
-import {
-  auth,
-  db,
-  ensureLocalhostOrigin,
-  getStandaloneUrl,
-  handleFirestoreError,
-  isEmbeddedFrame,
-  OperationType,
-  signInWithGoogle,
-  signOutUser,
-} from './lib/firebase';
 import {
   addGroupMembers,
   buildSavedConvId,
   createGroupChat,
   deleteMessageForEveryone,
   editTextMessage,
-  ensureUserAndSavedChat,
   findUserByHandle,
   forwardMessageToConv,
   saveUserConvState,
@@ -57,6 +29,10 @@ import {
 } from './lib/chatService';
 import type { PreparedMedia } from './lib/media';
 import { formatDateDivider, formatLastSeen, playMessageChime, tsToDate } from './lib/utils';
+import { joinChat, resumeChat } from './lib/api';
+import { hydrateBootstrap, type ChatBootstrap } from './lib/hydrate';
+import { connectRealtime } from './lib/realtime';
+import { clearSession, readSession, writeSession, type ChatSession } from './lib/session';
 import { Avatar } from './components/Avatar';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
@@ -67,6 +43,7 @@ import { MessageBubble } from './components/MessageBubble';
 import { MessageContextMenu } from './components/MessageContextMenu';
 import { Composer } from './components/Composer';
 import { InfoDrawer } from './components/InfoDrawer';
+import { JoinScreen } from './components/JoinScreen';
 import {
   CommandSearchModal,
   ForwardModal,
@@ -82,21 +59,19 @@ import type {
   FilterTab,
   ReplyPreview,
   UserConvState,
-  UserPrivatePrefs,
   UserProfile,
 } from './types/chat';
 
 export default function App() {
-  const [authUser, setAuthUser] = useState<User | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const [authUser, setAuthUser] = useState<ChatSession | null>(() => readSession());
+  const [authLoading, setAuthLoading] = useState(() => !!readSession());
   const [initError, setInitError] = useState<string | null>(null);
   const [initRetryKey, setInitRetryKey] = useState(0);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [authNotice, setAuthNotice] = useState<{
-    message: string;
-    needsExternalBrowser?: boolean;
-  } | null>(null);
-  const [embedded] = useState(() => isEmbeddedFrame());
+  const [joinBusy, setJoinBusy] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [messagesByConv, setMessagesByConv] = useState<Record<string, ChatMessage[]>>({});
+  const [membersByConv, setMembersByConv] = useState<Record<string, Record<string, ConversationMember>>>({});
 
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -163,9 +138,24 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  // Normalize 127.0.0.1 -> localhost on load
-  useEffect(() => {
-    ensureLocalhostOrigin();
+  const applyBootstrap = useCallback((data: ChatBootstrap) => {
+    setProfile(data.profile);
+    setTheme(data.prefs.theme || 'light');
+    setSoundEnabled(data.prefs.soundEnabled ?? true);
+    setUsersById(data.users);
+    setConversations(data.conversations);
+    setMyConvStates(data.convStates);
+    setMembersByConv(data.members);
+    setMessagesByConv(data.messages);
+    const mine: Record<string, ConversationMember> = {};
+    for (const [convId, map] of Object.entries(data.members)) {
+      if (data.profile.uid && map[data.profile.uid]) {
+        mine[convId] = map[data.profile.uid];
+      }
+    }
+    setMyMembers(mine);
+    setInitError(null);
+    setAuthLoading(false);
   }, []);
 
   // Theme application (syncs Tailwind .dark variant + iOS status bar color)
@@ -225,87 +215,144 @@ export default function App() {
     return () => window.clearInterval(id);
   }, []);
 
-  // Auth listener + profile/Saved Messages provisioning + ?chat=@handle invite deep link
+  const openInviteIfNeeded = useCallback(
+    async (user: ChatSession, currentProfile: UserProfile) => {
+      const params = new URLSearchParams(window.location.search);
+      const inviteHandle = params.get('chat');
+      if (!inviteHandle || handledInviteRef.current) return;
+      handledInviteRef.current = true;
+      const cleanHandle = inviteHandle.replace(/^@/, '').trim().toLowerCase();
+      if (cleanHandle && cleanHandle !== currentProfile.handle) {
+        const peer = await findUserByHandle(cleanHandle);
+        if (peer) {
+          const convId = await startDirectChat(user.uid, peer.uid);
+          setNavTab('chats');
+          setActiveConvId(convId);
+          showToast(`已打开与 ${peer.displayName} 的对话`);
+        } else {
+          showToast(`未找到用户 @${cleanHandle}`);
+        }
+      }
+      window.history.replaceState({}, '', window.location.pathname);
+    },
+    [showToast]
+  );
+
+  // Resume saved session, then keep a live socket. No splash gate.
   useEffect(() => {
     let active = true;
-    const safetyTimer = window.setTimeout(() => {
-      if (!active) return;
-      setAuthLoading((loading) => {
-        if (loading) {
-          setInitError('网络响应较慢，请检查网络或点击下方按钮重试。');
-        }
-        return false;
-      });
-    }, 14_000);
+    const saved = readSession();
+    if (!saved) {
+      setAuthUser(null);
+      setAuthLoading(false);
+      return;
+    }
 
-    const unsub = onAuthStateChanged(auth, async (user) => {
-      if (!active) return;
-      setAuthUser(user);
-      if (!user) {
-        window.clearTimeout(safetyTimer);
-        setInitError(null);
-        setProfile(null);
-        setConversations([]);
-        setMyMembers({});
-        setMyConvStates({});
-        setActiveMembers({});
-        setMessages([]);
-        setUsersById({});
-        setActiveConvId(null);
-        setAuthLoading(false);
-        return;
-      }
-      setInitError(null);
-      try {
-        const ensured = await ensureUserAndSavedChat(user);
+    resumeChat(saved.token)
+      .then(async ({ session, bootstrap }) => {
         if (!active) return;
-        setProfile(ensured.profile);
-        setTheme(ensured.prefs.theme || 'light');
-        setSoundEnabled(ensured.prefs.soundEnabled ?? true);
-        setInitError(null);
-
-        const params = new URLSearchParams(window.location.search);
-        const inviteHandle = params.get('chat');
-        if (inviteHandle && !handledInviteRef.current) {
-          handledInviteRef.current = true;
-          const cleanHandle = inviteHandle.replace(/^@/, '').trim().toLowerCase();
-          if (cleanHandle && cleanHandle !== ensured.profile.handle) {
-            const peer = await findUserByHandle(cleanHandle);
-            if (!active) return;
-            if (peer) {
-              const convId = await startDirectChat(user.uid, peer.uid);
-              setNavTab('chats');
-              setActiveConvId(convId);
-              showToast(`已打开与 ${peer.displayName} 的对话`);
-              window.history.replaceState({}, '', window.location.pathname);
-              return;
-            }
-            showToast(`未找到用户 @${cleanHandle}`);
-          }
-          window.history.replaceState({}, '', window.location.pathname);
-        }
-
+        writeSession(session);
+        setAuthUser(session);
+        const hydrated = hydrateBootstrap(bootstrap);
+        applyBootstrap(hydrated);
+        await openInviteIfNeeded(session, hydrated.profile);
         if (window.innerWidth > 820) {
-          setActiveConvId((prev) => prev || buildSavedConvId(user.uid));
+          setActiveConvId((prev) => prev || buildSavedConvId(session.uid));
         }
-      } catch (err) {
+      })
+      .catch(() => {
         if (!active) return;
-        console.error(err);
-        setInitError('账号连接失败，请点击下方按钮重试。');
-        showToast('账号初始化失败，请点击重试');
-      } finally {
-        if (active) {
-          window.clearTimeout(safetyTimer);
-          setAuthLoading(false);
-        }
-      }
-    });
+        clearSession();
+        setAuthUser(null);
+        setProfile(null);
+        setAuthLoading(false);
+      });
+
     return () => {
       active = false;
-      window.clearTimeout(safetyTimer);
-      unsub();
     };
-  }, [showToast, initRetryKey]);
+  }, [applyBootstrap, openInviteIfNeeded, initRetryKey]);
+
+  useEffect(() => {
+    if (!authUser) return;
+    return connectRealtime({
+      onBootstrap: (data) => {
+        applyBootstrap(data);
+        if (window.innerWidth > 820) {
+          setActiveConvId((prev) => prev || buildSavedConvId(authUser.uid));
+        }
+      },
+      onUser: (user) => {
+        setUsersById((prev) => ({ ...prev, [user.uid]: user }));
+        if (user.uid === authUser.uid) setProfile(user);
+      },
+      onConversation: (conversation, members) => {
+        setConversations((prev) => {
+          const next = prev.filter((c) => c.id !== conversation.id);
+          next.push(conversation);
+          const prevSeq = prevSeqRef.current[conversation.id];
+          if (
+            prevSeq !== undefined &&
+            conversation.messageSeq > prevSeq &&
+            conversation.lastMessageSenderId !== authUser.uid &&
+            !conversation.lastMessageSilent
+          ) {
+            const st = myConvStatesRef.current[conversation.id];
+            if (!st?.isMuted) {
+              if (soundEnabledRef.current) playMessageChime();
+              if (
+                desktopNotifyRef.current &&
+                typeof document !== 'undefined' &&
+                document.visibilityState === 'hidden' &&
+                'Notification' in window &&
+                Notification.permission === 'granted'
+              ) {
+                const title = conversation.type === 'group' ? conversation.title || '新群聊消息' : '收到新消息';
+                const n = new Notification(title, {
+                  body: conversation.lastMessageText || '收到一条新消息',
+                  icon: '/icon.svg',
+                });
+                n.onclick = () => {
+                  window.focus();
+                  setNavTab('chats');
+                  setActiveConvId(conversation.id);
+                  n.close();
+                };
+              }
+            }
+          }
+          prevSeqRef.current[conversation.id] = conversation.messageSeq || 0;
+          return next;
+        });
+        if (members && Object.keys(members).length > 0) {
+          setMembersByConv((prev) => ({ ...prev, [conversation.id]: members }));
+          if (members[authUser.uid]) {
+            setMyMembers((prev) => ({ ...prev, [conversation.id]: members[authUser.uid] }));
+          }
+        }
+      },
+      onMember: (conversationId, member) => {
+        setMembersByConv((prev) => ({
+          ...prev,
+          [conversationId]: { ...(prev[conversationId] || {}), [member.uid]: member },
+        }));
+        if (member.uid === authUser.uid) {
+          setMyMembers((prev) => ({ ...prev, [conversationId]: member }));
+        }
+      },
+      onMessage: (conversationId, message) => {
+        setMessagesByConv((prev) => {
+          const list = prev[conversationId] ? [...prev[conversationId]] : [];
+          const idx = list.findIndex((m) => m.id === message.id);
+          if (idx >= 0) list[idx] = message;
+          else list.push(message);
+          list.sort((a, b) => a.seq - b.seq);
+          return { ...prev, [conversationId]: list.slice(-200) };
+        });
+      },
+      onStatus: (connected) => setIsOnline(connected ? navigator.onLine : false),
+    });
+  }, [authUser, applyBootstrap]);
 
   // Presence heartbeat every 45s while authenticated and initialized
   useEffect(() => {
@@ -317,154 +364,6 @@ export default function App() {
     }, 45_000);
     return () => window.clearInterval(interval);
   }, [authUser, authLoading]);
-
-  // Authenticated listeners: self profile, private prefs & conv_state, directory users, conversations
-  useEffect(() => {
-    if (!authUser) return;
-
-    const unsubSelf = onSnapshot(
-      doc(db, 'users', authUser.uid),
-      (snap) => {
-        if (snap.exists()) {
-          setProfile(snap.data() as UserProfile);
-          setInitError(null);
-          setAuthLoading(false);
-          if (window.innerWidth > 820) {
-            setActiveConvId((prev) => prev || buildSavedConvId(authUser.uid));
-          }
-        }
-      },
-      (err) => handleFirestoreError(err, OperationType.GET, `users/${authUser.uid}`)
-    );
-
-    const unsubPrefs = onSnapshot(
-      doc(db, 'users_private', authUser.uid),
-      (snap) => {
-        if (snap.exists()) {
-          const data = snap.data() as UserPrivatePrefs;
-          setTheme(data.theme || 'light');
-          setSoundEnabled(data.soundEnabled ?? true);
-        }
-      },
-      (err) => handleFirestoreError(err, OperationType.GET, `users_private/${authUser.uid}`)
-    );
-
-    const unsubConvStates = onSnapshot(
-      collection(db, 'users_private', authUser.uid, 'conv_state'),
-      (snap) => {
-        const map: Record<string, UserConvState> = {};
-        snap.forEach((d) => {
-          map[d.id] = d.data() as UserConvState;
-        });
-        setMyConvStates(map);
-      },
-      (err) =>
-        handleFirestoreError(err, OperationType.LIST, `users_private/${authUser.uid}/conv_state`)
-    );
-
-    const unsubUsers = onSnapshot(
-      query(collection(db, 'users'), limit(100)),
-      (snap) => {
-        const map: Record<string, UserProfile> = {};
-        snap.forEach((d) => {
-          map[d.id] = d.data() as UserProfile;
-        });
-        setUsersById(map);
-      },
-      (err) => handleFirestoreError(err, OperationType.LIST, 'users')
-    );
-
-    const unsubConvs = onSnapshot(
-      query(collection(db, 'conversations'), where('memberIds', 'array-contains', authUser.uid)),
-      (snap) => {
-        const list: Conversation[] = [];
-        snap.forEach((d) => {
-          list.push(d.data() as Conversation);
-        });
-        setConversations(list);
-
-        // Chime & Desktop Notification for incoming non-silent, non-muted messages
-        for (const c of list) {
-          const prev = prevSeqRef.current[c.id];
-          if (
-            prev !== undefined &&
-            c.messageSeq > prev &&
-            c.lastMessageSenderId !== authUser.uid &&
-            !c.lastMessageSilent
-          ) {
-            const st = myConvStatesRef.current[c.id];
-            if (!st?.isMuted) {
-              if (soundEnabledRef.current) {
-                playMessageChime();
-              }
-              if (
-                desktopNotifyRef.current &&
-                typeof document !== 'undefined' &&
-                document.visibilityState === 'hidden' &&
-                'Notification' in window &&
-                Notification.permission === 'granted'
-              ) {
-                const title = c.type === 'group' ? c.title || '新群聊消息' : '收到新消息';
-                const n = new Notification(title, {
-                  body: c.lastMessageText || '收到一条新消息',
-                  icon: '/icon.svg',
-                });
-                n.onclick = () => {
-                  window.focus();
-                  setNavTab('chats');
-                  setActiveConvId(c.id);
-                  n.close();
-                };
-              }
-            }
-          }
-          prevSeqRef.current[c.id] = c.messageSeq || 0;
-        }
-      },
-      (err) => handleFirestoreError(err, OperationType.LIST, 'conversations')
-    );
-
-    return () => {
-      unsubSelf();
-      unsubPrefs();
-      unsubConvStates();
-      unsubUsers();
-      unsubConvs();
-    };
-  }, [authUser]);
-
-  // Subscribe to my member state doc for every joined conversation
-  const convIdsKey = useMemo(
-    () =>
-      conversations
-        .map((c) => c.id)
-        .sort()
-        .join('|'),
-    [conversations]
-  );
-
-  useEffect(() => {
-    if (!authUser || !convIdsKey) return;
-    const ids = convIdsKey.split('|').filter(Boolean);
-    const unsubs: Unsubscribe[] = ids.map((convId) =>
-      onSnapshot(
-        doc(db, 'conversations', convId, 'members', authUser.uid),
-        (snap) => {
-          if (snap.exists()) {
-            setMyMembers((prev) => ({
-              ...prev,
-              [convId]: snap.data() as ConversationMember,
-            }));
-          }
-        },
-        (err) =>
-          handleFirestoreError(err, OperationType.GET, `conversations/${convId}/members/${authUser.uid}`)
-      )
-    );
-    return () => {
-      unsubs.forEach((u) => u());
-    };
-  }, [authUser, convIdsKey]);
 
   // Auto-mark messages as delivered across all conversations
   useEffect(() => {
@@ -484,51 +383,15 @@ export default function App() {
     [conversations, activeConvId]
   );
 
-  // Active conversation: subscribe to all members & message stream
   useEffect(() => {
     if (!authUser || !activeConvId) {
       setActiveMembers({});
       setMessages([]);
       return;
     }
-
-    const unsubMembers = onSnapshot(
-      collection(db, 'conversations', activeConvId, 'members'),
-      (snap) => {
-        const map: Record<string, ConversationMember> = {};
-        snap.forEach((d) => {
-          map[d.id] = d.data() as ConversationMember;
-        });
-        setActiveMembers(map);
-      },
-      (err) => handleFirestoreError(err, OperationType.LIST, `conversations/${activeConvId}/members`)
-    );
-
-    const unsubMsgs = onSnapshot(
-      query(
-        collection(db, 'conversations', activeConvId, 'messages'),
-        orderBy('createdAt', 'asc'),
-        limitToLast(200)
-      ),
-      { includeMetadataChanges: true },
-      (snap) => {
-        const list: ChatMessage[] = [];
-        snap.forEach((d) => {
-          list.push({
-            ...(d.data() as ChatMessage),
-            hasPendingWrites: d.metadata.hasPendingWrites,
-          });
-        });
-        setMessages(list);
-      },
-      (err) => handleFirestoreError(err, OperationType.LIST, `conversations/${activeConvId}/messages`)
-    );
-
-    return () => {
-      unsubMembers();
-      unsubMsgs();
-    };
-  }, [authUser, activeConvId]);
+    setActiveMembers(membersByConv[activeConvId] || {});
+    setMessages(messagesByConv[activeConvId] || []);
+  }, [authUser, activeConvId, membersByConv, messagesByConv]);
 
   // Sync private draft text when switching active conversation
   useEffect(() => {
@@ -606,21 +469,40 @@ export default function App() {
     }
   }, [visibleMessages.length, activeConvId]);
 
-  // Trigger Google Sign-In
-  const handleSignIn = async (): Promise<User | null> => {
-    setAuthNotice(null);
-    const result = await signInWithGoogle();
-    if (result.user) {
-      setAuthNotice(null);
-      return result.user;
+  const handleJoin = async (displayName: string, handle: string) => {
+    setJoinBusy(true);
+    setJoinError(null);
+    try {
+      const { session, bootstrap } = await joinChat(displayName, handle || undefined);
+      writeSession(session);
+      setAuthUser(session);
+      const hydrated = hydrateBootstrap(bootstrap);
+      applyBootstrap(hydrated);
+      await openInviteIfNeeded(session, hydrated.profile);
+      if (window.innerWidth > 820) {
+        setActiveConvId((prev) => prev || buildSavedConvId(session.uid));
+      }
+    } catch (err) {
+      setJoinError(err instanceof Error ? err.message : '进入失败，请重试');
+    } finally {
+      setJoinBusy(false);
     }
-    if (result.errorMessage) {
-      setAuthNotice({
-        message: result.errorMessage,
-        needsExternalBrowser: result.needsExternalBrowser,
-      });
-    }
-    return null;
+  };
+
+  const handleSignOut = async () => {
+    clearSession();
+    setAuthUser(null);
+    setProfile(null);
+    setConversations([]);
+    setMyMembers({});
+    setMyConvStates({});
+    setActiveMembers({});
+    setMessages([]);
+    setUsersById({});
+    setMessagesByConv({});
+    setMembersByConv({});
+    setActiveConvId(null);
+    handledInviteRef.current = false;
   };
 
   // Typing heartbeat throttled to 2.5s
@@ -630,7 +512,7 @@ export default function App() {
     if (now - lastTypingSentRef.current < 2500) return;
     lastTypingSentRef.current = now;
     updateMyMemberState(activeConvId, authUser.uid, {
-      typingAt: serverTimestamp(),
+      typingAt: Date.now(),
     }).catch(() => {});
   }, [authUser, activeConvId]);
 
@@ -695,7 +577,6 @@ export default function App() {
 
   const handleSendText = async (text: string, isSilent: boolean) => {
     if (!authUser || !activeConv) {
-      await handleSignIn();
       return;
     }
     if (editingMsg) {
@@ -724,7 +605,6 @@ export default function App() {
     isSilent: boolean
   ) => {
     if (!authUser || !activeConv) {
-      await handleSignIn();
       return;
     }
     await sendMessage({
@@ -863,104 +743,20 @@ export default function App() {
 
   if (!authUser) {
     return (
-      <div className="nc-auth-screen">
-        {/* Ambient luminous orbs + whisper-fine optical grid so WebGL2 glass visibly refracts light */}
-        <div className="nc-auth-ambient" aria-hidden="true">
-          <span className="nc-orb nc-orb-1" />
-          <span className="nc-orb nc-orb-2" />
-          <span className="nc-orb nc-orb-3" />
-          <span className="nc-orb nc-orb-4" />
-        </div>
-        <div className="nc-auth-grid" aria-hidden="true" />
-
-        <GlassButton
-          size="md"
-          surface="hybrid"
-          onClick={handleToggleTheme}
-          title={theme === 'dark' ? '浅色' : '深色'}
-          aria-label="切换主题"
-          className="!fixed !top-[max(18px,env(safe-area-inset-top))] !right-[max(18px,env(safe-area-inset-right))] z-20 w-10 !px-0"
-        >
-          {theme === 'dark' ? <Sun /> : <Moon />}
-        </GlassButton>
-
-        {authLoading ? (
-          <GlassCard
-            surface="hybrid"
-            className="relative z-10 flex w-full max-w-[300px] flex-col items-center gap-5 rounded-[38px] px-8 py-12"
-            role="status"
-          >
-            <div className="nc-tg-auth-logo-wrap">
-              <img src="/icon.svg" alt="" width={76} height={76} className="nc-tg-auth-logo" />
-            </div>
-            <div className="nc-auth-spinner" />
-          </GlassCard>
-        ) : (
-          <GlassCard
-            surface="hybrid"
-            className="nc-tg-auth-glass-card relative z-10 flex w-full max-w-[336px] flex-col items-center gap-8 rounded-[38px] px-7 pt-12 pb-9 text-center"
-          >
-            <div className="nc-tg-auth-logo-wrap">
-              <img src="/icon.svg" alt="" width={84} height={84} className="nc-tg-auth-logo" />
-            </div>
-
-            <GlassButton
-              size="lg"
-              material="tinted"
-              onClick={handleSignIn}
-              iconPosition="start"
-              icon={
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    fill="#4285F4"
-                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                  />
-                  <path
-                    fill="#EA4335"
-                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                  />
-                </svg>
-              }
-              className="relative z-10 w-full border border-white/70 bg-white/92 text-neutral-900 dark:border-white/25 dark:bg-white/95 dark:text-neutral-900"
-            >
-              使用 Google 登录
-            </GlassButton>
-
-            {(embedded || authNotice?.needsExternalBrowser) && (
-              <div className="nc-auth-alert" role="alert">
-                <div>
-                  {authNotice?.message ||
-                    '当前在嵌入式预览窗口中运行，如果弹窗登录受限，请在新标签页打开完整网址完成登录：'}
-                </div>
-                <a href={getStandaloneUrl()} target="_blank" rel="noopener noreferrer">
-                  在新窗口打开以登录{' '}
-                  <ExternalLink size={12} style={{ verticalAlign: 'middle' }} />
-                </a>
-              </div>
-            )}
-
-            {authNotice && !authNotice.needsExternalBrowser && (
-              <div className="nc-auth-alert" role="alert">
-                {authNotice.message}
-              </div>
-            )}
-          </GlassCard>
-        )}
-
+      <>
+        <JoinScreen
+          theme={theme}
+          busy={joinBusy}
+          error={joinError}
+          onToggleTheme={handleToggleTheme}
+          onJoin={handleJoin}
+        />
         {toast && (
           <div className="nc-toast" role="status">
             {toast}
           </div>
         )}
-      </div>
+      </>
     );
   }
 
@@ -1034,9 +830,9 @@ export default function App() {
           setSoundEnabled(updates.soundEnabled);
           showToast('设置已保存');
         }}
-        onSignIn={handleSignIn}
+        onSignIn={() => {}}
         onSignOut={async () => {
-          await signOutUser();
+          await handleSignOut();
           showToast('已退出登录');
         }}
         onNotify={showToast}
@@ -1476,7 +1272,7 @@ export default function App() {
             showToast('设置已保存');
           }}
           onSignOut={async () => {
-            await signOutUser();
+            await handleSignOut();
             setSettingsOpen(false);
             showToast('已退出登录');
           }}
