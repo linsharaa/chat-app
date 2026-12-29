@@ -13,13 +13,12 @@ import {
   handlePlusWs,
   plusBootstrap,
 } from './server-plus.js';
+import { createChatStorage } from './server-store.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const distDir = path.join(__dirname, 'dist');
 const dataDir = process.env.CHAT_DATA_DIR || path.join(__dirname, 'data');
-const storePath = path.join(dataDir, 'chat-store.json');
-const mediaDir = path.join(dataDir, 'media');
 const port = Number(process.env.PORT || 8080);
 const host = process.env.HOST || (process.env.K_SERVICE || process.env.CHAT_DEV ? '0.0.0.0' : '127.0.0.1');
 const isDevApiOnly = process.env.CHAT_DEV === '1';
@@ -60,10 +59,6 @@ function msgId() {
   return `m_${crypto.randomBytes(8).toString('hex')}`;
 }
 
-function ensureDataDirs() {
-  fs.mkdirSync(mediaDir, { recursive: true });
-}
-
 function emptyStore() {
   return {
     users: {},
@@ -82,32 +77,15 @@ function emptyStore() {
   };
 }
 
-function loadStore() {
-  try {
-    if (!fs.existsSync(storePath)) return emptyStore();
-    const raw = JSON.parse(fs.readFileSync(storePath, 'utf8'));
-    return { ...emptyStore(), ...raw };
-  } catch {
-    return emptyStore();
-  }
+const storage = createChatStorage({ dataDir, emptyStore });
+const store = emptyStore();
+
+function ensureDataDirs() {
+  storage.ensureDataDirs();
 }
 
-const store = loadStore();
-let persistTimer = null;
-
 function persistSoon() {
-  if (persistTimer) return;
-  persistTimer = setTimeout(() => {
-    persistTimer = null;
-    try {
-      ensureDataDirs();
-      const tmp = `${storePath}.tmp`;
-      fs.writeFileSync(tmp, JSON.stringify(store));
-      fs.renameSync(tmp, storePath);
-    } catch (err) {
-      console.error('persist failed', err);
-    }
-  }, 80);
+  storage.persistSoon(store);
 }
 
 function publicUser(user) {
@@ -424,7 +402,12 @@ function createSession(user) {
 
 async function handleApi(req, res, pathname) {
   if (req.method === 'GET' && pathname === '/api/health') {
-    json(res, 200, { status: 'ok', service: 'chat', users: Object.keys(store.users).length });
+    json(res, 200, {
+      status: 'ok',
+      service: 'chat',
+      users: Object.keys(store.users).length,
+      ...storage.statusInfo(),
+    });
     return;
   }
 
@@ -771,12 +754,11 @@ async function handleApi(req, res, pathname) {
     const mediaMatch = rest.match(/^media\/([^/]+)$/);
     if (req.method === 'GET' && mediaMatch) {
       const mediaId = decodeURIComponent(mediaMatch[1]);
-      const filePath = path.join(mediaDir, `${convId}__${mediaId}.json`);
-      if (!filePath.startsWith(mediaDir) || !fs.existsSync(filePath)) {
+      const media = await storage.loadMedia(convId, mediaId);
+      if (!media) {
         json(res, 404, { error: '附件不存在' });
         return;
       }
-      const media = JSON.parse(fs.readFileSync(filePath, 'utf8'));
       json(res, 200, media);
       return;
     }
@@ -837,18 +819,14 @@ async function handleApi(req, res, pathname) {
           durationSec: body.preparedMedia.meta.durationSec,
           waveform: body.preparedMedia.meta.waveform,
         };
-        ensureDataDirs();
-        fs.writeFileSync(
-          path.join(mediaDir, `${convId}__${mediaId}.json`),
-          JSON.stringify({
-            uploaderId: user.uid,
-            fileName: mediaMeta.fileName,
-            mimeType: mediaMeta.mimeType,
-            sizeBytes: mediaMeta.sizeBytes,
-            dataUrl: String(body.preparedMedia.dataUrl),
-            createdAt: now(),
-          })
-        );
+        await storage.saveMedia(convId, mediaId, {
+          uploaderId: user.uid,
+          fileName: mediaMeta.fileName,
+          mimeType: mediaMeta.mimeType,
+          sizeBytes: mediaMeta.sizeBytes,
+          dataUrl: String(body.preparedMedia.dataUrl),
+          createdAt: now(),
+        });
       } else if (type === 'image' || type === 'voice' || type === 'file') {
         json(res, 400, { error: '缺少附件' });
         return;
@@ -1298,7 +1276,33 @@ server.on('upgrade', (req, socket, head) => {
   });
 });
 
-ensureDataDirs();
-server.listen(port, host, () => {
-  console.log(`chat server listening at http://${host === '0.0.0.0' ? 'localhost' : host}:${port}`);
+async function startServer() {
+  await storage.loadInto(store);
+  server.listen(port, host, () => {
+    console.log(
+      `chat server listening at http://${host === '0.0.0.0' ? 'localhost' : host}:${port} (storage=${storage.mode})`
+    );
+  });
+}
+
+let shuttingDown = false;
+async function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`[server] received ${signal}, flushing store...`);
+  try {
+    await storage.flushNow(store);
+  } catch (err) {
+    console.error('[server] flush on shutdown failed:', err);
+  }
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 4000).unref();
+}
+
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
+process.on('SIGINT', () => void shutdown('SIGINT'));
+
+startServer().catch((err) => {
+  console.error('[server] fatal startup error:', err);
+  process.exit(1);
 });
