@@ -54,8 +54,10 @@ select {
   font-size: 16px;
 }
 
+.nc-join-field [data-glass-host] input,
 .nc-field [data-glass-host] input,
-.nc-search-wrap [data-glass-host] input {
+.nc-search-wrap [data-glass-host] input,
+[data-glass-host] input {
   height: 100%;
   border: 0;
   border-radius: 0;
