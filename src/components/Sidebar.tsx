@@ -365,7 +365,7 @@ export function Sidebar({
         <div className="nc-filter-wrap">
           <GlassTabs<FilterTab>
             aria-label="筛选对话"
-            surface="hybrid"
+            surface="liquid"
             size="md"
             value={filter}
             onValueChange={onChangeFilter}
@@ -826,7 +826,7 @@ export function Sidebar({
       <nav className="nc-nav-bar-wrap" aria-label="主导航">
         <GlassTabBar<NavTab>
           aria-label="主导航"
-          surface="hybrid"
+          surface="liquid"
           lens="liquid"
           value={navTab}
           onValueChange={onChangeNavTab}

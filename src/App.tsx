@@ -846,10 +846,16 @@ export default function App() {
 
   return (
     <div
-      className={`nc-shell ${activeConvId ? 'chat-open' : ''} ${
+      className={`nc-shell nc-lg-stage ${activeConvId ? 'chat-open' : ''} ${
         navTab === 'moments' || navTab === 'contacts' || starredOpen ? 'aux-open' : ''
       }`}
     >
+      <div className="nc-lg-orbs" aria-hidden="true">
+        <span className="nc-lg-orb nc-lg-orb-1" />
+        <span className="nc-lg-orb nc-lg-orb-2" />
+        <span className="nc-lg-orb nc-lg-orb-3" />
+      </div>
+      <div className="nc-lg-grid" aria-hidden="true" />
       <Sidebar
         currentUser={profile}
         authLoading={authLoading}

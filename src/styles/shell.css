@@ -112,20 +112,17 @@ html body .nc-shell .nc-pane-scroll {
 /* === WeChat-like 4-tab bottom bar: 聊天 / 通讯录 / 动态 / 我 === */
 .nc-shell .nc-sidebar .nc-nav-bar-wrap {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 12px;
+  right: 12px;
+  bottom: max(10px, var(--nc-safe-bottom));
   z-index: 20;
   display: flex;
   justify-content: stretch;
   align-items: stretch;
   padding: 0;
-  padding-bottom: var(--nc-safe-bottom);
   pointer-events: none;
-  background: color-mix(in srgb, var(--bg-sidebar, #f7f7f7) 94%, transparent);
-  border-top: 0.5px solid var(--separator, rgba(15, 23, 42, 0.08));
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  background: transparent;
+  border: 0;
 }
 
 [data-theme='dark'] .nc-shell .nc-sidebar .nc-nav-bar-wrap {
@@ -140,19 +137,16 @@ html body .nc-shell .nc-pane-scroll {
 }
 
 .nc-shell .nc-nav-bar-wrap [data-glass-host] {
-  height: var(--nc-tabbar-h) !important;
-  border-radius: 0 !important;
+  height: auto !important;
+  border-radius: 999px !important;
   background: transparent !important;
   box-shadow: none !important;
-  --tw-ring-shadow: 0 0 #0000;
-  --tw-ring-offset-shadow: 0 0 #0000;
 }
 
 .nc-shell .nc-nav-bar {
   grid-template-columns: repeat(4, 1fr);
-  height: var(--nc-tabbar-h);
-  border-radius: 0;
-  box-shadow: none;
+  height: 64px;
+  border-radius: 999px;
 }
 
 .nc-shell .nc-nav-tab {

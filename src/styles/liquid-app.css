@@ -1,0 +1,211 @@
+/* ==========================================================================
+   App-wide Liquid Glass stage
+   Reference: https://liquidglass.onemorethink.dev/docs/tabs
+   and https://liquidglass.onemorethink.dev/docs/layout
+   Glass bends colour, gradients, images and text. Flat panels stay plain;
+   controls, tabs, cards and the floating tab bar are glass.
+   Do not edit the kit engine. Customise through props and these tokens.
+   ========================================================================== */
+
+:root {
+  --lg-app-bg: #eef3fb;
+  --lg-app-ink: #0b1220;
+  --lg-orb-a: rgba(56, 132, 255, 0.55);
+  --lg-orb-b: rgba(132, 92, 255, 0.42);
+  --lg-orb-c: rgba(32, 196, 196, 0.38);
+  --lg-orb-d: rgba(255, 122, 168, 0.28);
+  --lg-panel: rgba(255, 255, 255, 0.42);
+  --lg-panel-border: rgba(255, 255, 255, 0.55);
+  --tab-bar-accent: #0a66e8;
+}
+
+[data-theme='dark'] {
+  --lg-app-bg: #070b14;
+  --lg-app-ink: #f4f7fb;
+  --lg-orb-a: rgba(48, 118, 255, 0.42);
+  --lg-orb-b: rgba(124, 84, 255, 0.36);
+  --lg-orb-c: rgba(24, 176, 186, 0.3);
+  --lg-orb-d: rgba(255, 96, 150, 0.22);
+  --lg-panel: rgba(16, 20, 32, 0.46);
+  --lg-panel-border: rgba(255, 255, 255, 0.12);
+  --tab-bar-accent: #7eb6ff;
+}
+
+html,
+body,
+#root {
+  background: var(--lg-app-bg);
+  color: var(--lg-app-ink);
+}
+
+.nc-lg-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 12% 8%, var(--lg-orb-a), transparent 34%),
+    radial-gradient(circle at 88% 18%, var(--lg-orb-b), transparent 32%),
+    radial-gradient(circle at 18% 88%, var(--lg-orb-c), transparent 36%),
+    radial-gradient(circle at 82% 78%, var(--lg-orb-d), transparent 30%),
+    var(--lg-app-bg);
+}
+
+.nc-lg-orbs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.nc-lg-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(2px);
+  opacity: 0.9;
+}
+
+.nc-lg-orb-1 {
+  width: 280px;
+  height: 280px;
+  left: -40px;
+  top: 8%;
+  background: radial-gradient(circle, var(--lg-orb-a), transparent 70%);
+}
+
+.nc-lg-orb-2 {
+  width: 320px;
+  height: 320px;
+  right: -60px;
+  top: 18%;
+  background: radial-gradient(circle, var(--lg-orb-b), transparent 70%);
+}
+
+.nc-lg-orb-3 {
+  width: 260px;
+  height: 260px;
+  left: 22%;
+  bottom: -40px;
+  background: radial-gradient(circle, var(--lg-orb-c), transparent 70%);
+}
+
+.nc-lg-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(to right, rgba(20, 70, 140, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 70, 140, 0.05) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+[data-theme='dark'] .nc-lg-grid {
+  background-image:
+    linear-gradient(to right, rgba(170, 210, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(170, 210, 255, 0.06) 1px, transparent 1px);
+}
+
+.nc-shell,
+.nc-join-screen,
+.nc-stage,
+.mm-pane,
+.nc-contacts,
+.nc-starred-pane {
+  background: transparent;
+}
+
+.nc-sidebar,
+.nc-stage-wrap {
+  background: transparent;
+}
+
+.nc-sidebar {
+  background: color-mix(in srgb, var(--lg-panel) 88%, transparent);
+  border-right: 0.5px solid var(--lg-panel-border);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+}
+
+.nc-join-card,
+.mm-composer,
+.mm-card,
+.nc-contacts-profile,
+.nc-starred-row,
+.nc-modal,
+.nc-composer-dock {
+  background: transparent;
+}
+
+.nc-join-screen {
+  min-height: 100dvh;
+}
+
+.nc-join-card {
+  width: min(100%, 400px);
+  padding: 28px 22px 22px;
+  border-radius: 32px;
+}
+
+.nc-join-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.nc-join-theme-glass {
+  position: fixed;
+  top: max(18px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+  z-index: 4;
+}
+
+/* Floating liquid tab bar, like the kit docs: a capsule, not a flat strip. */
+.nc-shell .nc-sidebar .nc-nav-bar-wrap {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  height: auto;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  pointer-events: none;
+}
+
+.nc-shell .nc-nav-bar-wrap > div {
+  width: 100% !important;
+  max-width: none !important;
+  pointer-events: auto;
+}
+
+.nc-shell .nc-nav-bar-wrap [data-glass-host] {
+  height: auto !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.nc-shell .nc-nav-bar {
+  height: 64px;
+  border-radius: 999px;
+}
+
+.nc-filter-wrap {
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.nc-filter-wrap .nc-chatlist-tabs,
+.nc-filter-wrap [data-glass-host] {
+  min-width: max-content;
+}
+
+.nc-lg-pane-card {
+  margin: 10px 12px;
+  padding: 14px;
+  border-radius: 24px;
+}

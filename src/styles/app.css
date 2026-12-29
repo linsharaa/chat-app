@@ -156,7 +156,7 @@
     height: 100dvh;
     overflow: hidden;
     overscroll-behavior-y: none;
-    font-family: var(--font-sans);
+    font-family: "Geist", var(--font-sans);
     background: var(--bg-app);
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
