@@ -2469,7 +2469,7 @@
     display: none;
   }
 
-  .nc-shell:not(.chat-open) .nc-stage-wrap {
+  .nc-shell:not(.chat-open):not(.aux-open) .nc-stage-wrap {
     display: none;
   }
 

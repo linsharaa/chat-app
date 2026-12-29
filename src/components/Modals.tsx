@@ -4,6 +4,7 @@ import {
   Copy,
   Download,
   LogOut,
+  Megaphone,
   MessageSquarePlus,
   Search,
   Users,
@@ -15,7 +16,11 @@ import { GlassInput } from '@/components/liquid-glass/glass-input';
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import { Switch } from '@/components/liquid-glass/controls/Switch';
 import { findUserByHandle } from '../lib/chatService';
+import { searchMessages } from '../lib/plusApi';
+import { createChannel } from '../lib/plusApi';
 import type { ChatMessage, Conversation, UserProfile } from '../types/chat';
+import '../styles/group.css';
+import '../styles/search.css';
 
 /* === New Chat / Group Modal === */
 export function NewChatModal({
@@ -24,16 +29,19 @@ export function NewChatModal({
   onClose,
   onStartDirect,
   onCreateGroup,
+  onCreateChannel,
 }: {
   currentUser: UserProfile;
   directoryUsers: UserProfile[];
   onClose: () => void;
   onStartDirect: (peerUid: string) => Promise<void>;
   onCreateGroup: (title: string, memberUids: string[]) => Promise<void>;
+  onCreateChannel?: (title: string) => Promise<void>;
 }) {
-  const [mode, setMode] = useState<'direct' | 'group'>('direct');
+  const [mode, setMode] = useState<'direct' | 'group' | 'channel'>('direct');
   const [query, setQuery] = useState('');
   const [groupTitle, setGroupTitle] = useState('');
+  const [channelTitle, setChannelTitle] = useState('');
   const [selectedUids, setSelectedUids] = useState<string[]>([]);
   const [statusMsg, setStatusMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -88,6 +96,28 @@ export function NewChatModal({
     }
   };
 
+  const handleChannelSubmit = async () => {
+    const title = channelTitle.trim();
+    if (!title) {
+      setStatusMsg('请填写频道名称');
+      return;
+    }
+    setBusy(true);
+    setStatusMsg('');
+    try {
+      if (onCreateChannel) {
+        await onCreateChannel(title);
+      } else {
+        await createChannel(title);
+      }
+      onClose();
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : '创建失败');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="nc-modal-backdrop" onClick={onClose}>
       <div className="nc-modal" onClick={(e) => e.stopPropagation()}>
@@ -100,7 +130,7 @@ export function NewChatModal({
 
         <div className="nc-modal-body">
           <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <GlassTabs<'direct' | 'group'>
+            <GlassTabs<'direct' | 'group' | 'channel'>
               aria-label="对话类型"
               size="md"
               value={mode}
@@ -111,6 +141,7 @@ export function NewChatModal({
               options={[
                 { value: 'direct', label: '私聊', icon: <MessageSquarePlus /> },
                 { value: 'group', label: '群聊', icon: <Users /> },
+                { value: 'channel', label: '频道', icon: <Megaphone /> },
               ]}
             />
           </div>
@@ -131,79 +162,102 @@ export function NewChatModal({
             </div>
           )}
 
-          <div className="nc-field">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <GlassInput
-                size="md"
-                type="text"
-                value={query}
-                onValueChange={setQuery}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && mode === 'direct') handleExactHandleSearch();
-                }}
-                start={<Search />}
-                placeholder="@用户名或昵称"
-                clearLabel="清除"
-                className="min-w-0 flex-1 !w-auto"
-              />
-              {mode === 'direct' && (
-                <GlassButton
+          {mode === 'channel' && (
+            <>
+              <div className="nc-field">
+                <label>频道名称</label>
+                <GlassInput
                   size="md"
-                  material="tinted"
-                  className="bg-[#007aff] text-white dark:bg-[#2f95ff]"
-                  disabled={busy || !query.trim()}
-                  onClick={handleExactHandleSearch}
-                >
-                  查找
-                </GlassButton>
-              )}
+                  type="text"
+                  value={channelTitle}
+                  onValueChange={setChannelTitle}
+                  placeholder="输入名称"
+                  clearable={false}
+                  maxLength={80}
+                  className="w-full"
+                />
+              </div>
+              <div className="nc-channel-hint">创建后可通过邀请链接添加订阅者，仅管理员可发言。</div>
+            </>
+          )}
+
+          {mode !== 'channel' && (
+            <div className="nc-field">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <GlassInput
+                  size="md"
+                  type="text"
+                  value={query}
+                  onValueChange={setQuery}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && mode === 'direct') handleExactHandleSearch();
+                  }}
+                  start={<Search />}
+                  placeholder="@用户名或昵称"
+                  clearLabel="清除"
+                  className="min-w-0 flex-1 !w-auto"
+                />
+                {mode === 'direct' && (
+                  <GlassButton
+                    size="md"
+                    material="tinted"
+                    className="bg-[#007aff] text-white dark:bg-[#2f95ff]"
+                    disabled={busy || !query.trim()}
+                    onClick={handleExactHandleSearch}
+                  >
+                    查找
+                  </GlassButton>
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           {statusMsg && (
             <div style={{ fontSize: 13, color: 'var(--danger)' }}>{statusMsg}</div>
           )}
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 260, overflowY: 'auto' }}>
-            {filtered.length === 0 ? (
-              <div style={{ padding: '18px 8px', textAlign: 'center', fontSize: 13, color: 'var(--text-muted)' }}>
-                暂无联系人
-              </div>
-            ) : (
-              filtered.map((u) => {
-                const picked = selectedUids.includes(u.uid);
-                return (
-                  <button
-                    key={u.uid}
-                    type="button"
-                    className="nc-ctx-item"
-                    style={{
-                      padding: '8px 10px',
-                      background: picked ? 'var(--accent-soft)' : undefined,
-                    }}
-                    disabled={busy}
-                    onClick={async () => {
-                      if (mode === 'group') {
-                        toggleMember(u.uid);
-                      } else {
-                        setBusy(true);
-                        await onStartDirect(u.uid);
-                        setBusy(false);
-                        onClose();
-                      }
-                    }}
-                  >
-                    <Avatar name={u.displayName} photoURL={u.photoURL} seed={u.uid} size={36} />
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontWeight: 500, fontSize: 14 }}>{u.displayName}</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>@{u.handle}</div>
-                    </div>
-                    {mode === 'group' && picked && <Check size={16} color="var(--accent)" />}
-                  </button>
-                );
-              })
-            )}
-          </div>
+          {mode !== 'channel' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 260, overflowY: 'auto' }}>
+              {filtered.length === 0 ? (
+                <div style={{ padding: '18px 8px', textAlign: 'center', fontSize: 13, color: 'var(--text-muted)' }}>
+                  暂无联系人
+                </div>
+              ) : (
+                filtered.map((u) => {
+                  const picked = selectedUids.includes(u.uid);
+                  return (
+                    <button
+                      key={u.uid}
+                      type="button"
+                      className="nc-ctx-item"
+                      style={{
+                        padding: '8px 10px',
+                        background: picked ? 'var(--accent-soft)' : undefined,
+                      }}
+                      disabled={busy}
+                      onClick={async () => {
+                        if (mode === 'group') {
+                          toggleMember(u.uid);
+                        } else {
+                          setBusy(true);
+                          await onStartDirect(u.uid);
+                          setBusy(false);
+                          onClose();
+                        }
+                      }}
+                    >
+                      <Avatar name={u.displayName} photoURL={u.photoURL} seed={u.uid} size={36} />
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontWeight: 500, fontSize: 14 }}>{u.displayName}</div>
+                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>@{u.handle}</div>
+                      </div>
+                      {mode === 'group' && picked && <Check size={16} color="var(--accent)" />}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          )}
 
           {mode === 'group' && (
             <GlassButton
@@ -214,6 +268,18 @@ export function NewChatModal({
               onClick={handleGroupSubmit}
             >
               {selectedUids.length > 0 ? `创建 (${selectedUids.length})` : '创建'}
+            </GlassButton>
+          )}
+
+          {mode === 'channel' && (
+            <GlassButton
+              size="md"
+              material="tinted"
+              className="w-full bg-[#007aff] text-white dark:bg-[#2f95ff]"
+              disabled={busy || !channelTitle.trim()}
+              onClick={handleChannelSubmit}
+            >
+              创建频道
             </GlassButton>
           )}
         </div>
@@ -497,6 +563,56 @@ export function ForwardModal({
 }
 
 /* === Global Command Search (⌘K) === */
+type RemoteSearchHit = {
+  conversationId: string;
+  messageId: string;
+  snippet: string;
+};
+
+function conversationTitle(
+  conv: Conversation | undefined,
+  currentUid: string,
+  usersById: Record<string, UserProfile>
+): string {
+  if (!conv) return '会话';
+  if (conv.type === 'saved') return '文件助手';
+  if (conv.type === 'group' || conv.type === 'channel') return conv.title || (conv.type === 'channel' ? '频道' : '群聊');
+  const peerUid = conv.memberIds.find((id) => id !== currentUid);
+  const peer = peerUid ? usersById[peerUid] : undefined;
+  return peer?.displayName || '联系人';
+}
+
+function parseRemoteHit(hit: { conversationId: string; message: unknown }): RemoteSearchHit | null {
+  if (!hit?.conversationId || !hit.message || typeof hit.message !== 'object') return null;
+  const msg = hit.message as Partial<ChatMessage>;
+  const messageId = typeof msg.id === 'string' ? msg.id : '';
+  if (!messageId) return null;
+  const content = typeof msg.content === 'string' ? msg.content.trim() : '';
+  const fileName =
+    msg.mediaMeta && typeof msg.mediaMeta.fileName === 'string' ? msg.mediaMeta.fileName.trim() : '';
+  return {
+    conversationId: hit.conversationId,
+    messageId,
+    snippet: content || fileName || '（无文本）',
+  };
+}
+
+function highlightSnippet(text: string, needle: string): React.ReactNode {
+  const q = needle.trim();
+  if (!q) return text;
+  const lower = text.toLowerCase();
+  const target = q.toLowerCase();
+  const idx = lower.indexOf(target);
+  if (idx < 0) return text;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <mark className="nc-search-mark">{text.slice(idx, idx + q.length)}</mark>
+      {text.slice(idx + q.length)}
+    </>
+  );
+}
+
 export function CommandSearchModal({
   currentUid,
   conversations,
@@ -506,6 +622,7 @@ export function CommandSearchModal({
   onSelectConv,
   onStartDirect,
   onJumpMessage,
+  onJumpRemoteMessage,
 }: {
   currentUid: string;
   conversations: Conversation[];
@@ -515,8 +632,12 @@ export function CommandSearchModal({
   onSelectConv: (convId: string) => void;
   onStartDirect: (peerUid: string) => Promise<void>;
   onJumpMessage: (msgId: string) => void;
+  onJumpRemoteMessage?: (conversationId: string, messageId: string) => void;
 }) {
   const [q, setQ] = useState('');
+  const [remoteHits, setRemoteHits] = useState<RemoteSearchHit[]>([]);
+  const [remoteBusy, setRemoteBusy] = useState(false);
+  const [remoteError, setRemoteError] = useState('');
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -526,13 +647,54 @@ export function CommandSearchModal({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const query = q.trim().toLowerCase().replace(/^@/, '');
+  const rawQuery = q.trim();
+  const query = rawQuery.toLowerCase().replace(/^@/, '');
+
+  useEffect(() => {
+    if (rawQuery.length < 1) {
+      setRemoteHits([]);
+      setRemoteBusy(false);
+      setRemoteError('');
+      return;
+    }
+
+    let cancelled = false;
+    setRemoteBusy(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const data = await searchMessages(rawQuery);
+        if (cancelled) return;
+        const next: RemoteSearchHit[] = [];
+        for (const hit of data.hits || []) {
+          const parsed = parseRemoteHit(hit);
+          if (parsed) next.push(parsed);
+        }
+        setRemoteHits(next);
+        setRemoteError('');
+      } catch (err) {
+        if (cancelled) return;
+        setRemoteHits([]);
+        setRemoteError(err instanceof Error ? err.message : '搜索失败');
+      } finally {
+        if (!cancelled) setRemoteBusy(false);
+      }
+    }, 180);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [rawQuery]);
 
   const matchedConvs = conversations.filter((c) => {
     const peerUid = c.type === 'direct' ? c.memberIds.find((id) => id !== currentUid) : undefined;
     const peer = peerUid ? usersById[peerUid] : undefined;
     const label =
-      c.type === 'saved' ? '文件助手 saved' : c.type === 'group' ? c.title : `${peer?.displayName || ''} ${peer?.handle || ''}`;
+      c.type === 'saved'
+        ? '文件助手 saved'
+        : c.type === 'group' || c.type === 'channel'
+          ? c.title
+          : `${peer?.displayName || ''} ${peer?.handle || ''}`;
     return !query || `${label} ${c.lastMessageText}`.toLowerCase().includes(query);
   });
 
@@ -550,10 +712,21 @@ export function CommandSearchModal({
         .reverse()
     : [];
 
+  const convById = new Map(conversations.map((c) => [c.id, c]));
+
+  const jumpRemoteHit = (hit: RemoteSearchHit) => {
+    if (onJumpRemoteMessage) {
+      onJumpRemoteMessage(hit.conversationId, hit.messageId);
+    } else {
+      onSelectConv(hit.conversationId);
+    }
+    onClose();
+  };
+
   return (
     <div className="nc-modal-backdrop" onClick={onClose}>
-      <div className="nc-modal" style={{ maxWidth: 500 }} onClick={(e) => e.stopPropagation()}>
-        <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 10 }}>
+      <div className="nc-modal nc-search-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="nc-search-head">
           <GlassInput
             autoFocus
             size="md"
@@ -561,7 +734,7 @@ export function CommandSearchModal({
             value={q}
             onValueChange={setQ}
             start={<Search />}
-            placeholder="搜索"
+            placeholder="搜索会话、联系人和消息"
             clearLabel="清除"
             className="min-w-0 flex-1 !w-auto"
           />
@@ -570,22 +743,17 @@ export function CommandSearchModal({
           </GlassButton>
         </div>
 
-        <div className="nc-modal-body" style={{ gap: 10 }}>
+        <div className="nc-modal-body nc-search-body">
           <div>
-            <div className="nc-section-title" style={{ marginBottom: 6 }}>会话</div>
+            <div className="nc-section-title nc-search-section-title">会话</div>
             {matchedConvs.length === 0 ? (
-              <div style={{ fontSize: 13, color: 'var(--text-muted)', padding: '4px 8px' }}>无结果</div>
+              <div className="nc-search-empty">无结果</div>
             ) : (
               matchedConvs.slice(0, 6).map((conv) => {
                 const peerUid =
                   conv.type === 'direct' ? conv.memberIds.find((id) => id !== currentUid) : undefined;
                 const peer = peerUid ? usersById[peerUid] : undefined;
-                const title =
-                  conv.type === 'saved'
-                    ? '文件助手'
-                    : conv.type === 'group'
-                      ? conv.title || '群聊'
-                      : peer?.displayName || '联系人';
+                const title = conversationTitle(conv, currentUid, usersById);
                 return (
                   <button
                     key={conv.id}
@@ -601,9 +769,15 @@ export function CommandSearchModal({
                       photoURL={peer?.photoURL}
                       seed={peerUid || conv.id}
                       size={30}
-                      variant={conv.type === 'saved' ? 'saved' : conv.type === 'group' ? 'group' : 'user'}
+                      variant={
+                        conv.type === 'saved'
+                          ? 'saved'
+                          : conv.type === 'group' || conv.type === 'channel'
+                            ? 'group'
+                            : 'user'
+                      }
                     />
-                    <span style={{ fontWeight: 500 }}>{title}</span>
+                    <span className="nc-search-conv-title">{title}</span>
                   </button>
                 );
               })
@@ -612,7 +786,7 @@ export function CommandSearchModal({
 
           {matchedUsers.length > 0 && (
             <div>
-              <div className="nc-section-title" style={{ marginBottom: 6 }}>联系人</div>
+              <div className="nc-section-title nc-search-section-title">联系人</div>
               {matchedUsers.slice(0, 5).map((u) => (
                 <button
                   key={u.uid}
@@ -625,9 +799,7 @@ export function CommandSearchModal({
                 >
                   <Avatar name={u.displayName} photoURL={u.photoURL} seed={u.uid} size={30} />
                   <span>{u.displayName}</span>
-                  <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 'auto' }}>
-                    @{u.handle}
-                  </span>
+                  <span className="nc-search-handle">@{u.handle}</span>
                 </button>
               ))}
             </div>
@@ -635,22 +807,67 @@ export function CommandSearchModal({
 
           {matchedMsgs.length > 0 && (
             <div>
-              <div className="nc-section-title" style={{ marginBottom: 6 }}>当前会话消息</div>
+              <div className="nc-section-title nc-search-section-title">当前会话消息</div>
               {matchedMsgs.map((m) => (
                 <button
                   key={m.id}
                   type="button"
-                  className="nc-ctx-item"
+                  className="nc-ctx-item nc-search-local-msg"
                   onClick={() => {
                     onJumpMessage(m.id);
                     onClose();
                   }}
                 >
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {m.content}
-                  </span>
+                  <span className="nc-search-snippet">{highlightSnippet(m.content, rawQuery)}</span>
                 </button>
               ))}
+            </div>
+          )}
+
+          {rawQuery.length >= 1 && (
+            <div>
+              <div className="nc-section-title nc-search-section-title">消息</div>
+              {remoteBusy && remoteHits.length === 0 && !remoteError ? (
+                <div className="nc-search-status">正在搜索消息…</div>
+              ) : null}
+              {remoteError ? <div className="nc-search-status nc-search-error">{remoteError}</div> : null}
+              {!remoteBusy && !remoteError && remoteHits.length === 0 ? (
+                <div className="nc-search-empty">无匹配消息</div>
+              ) : null}
+              {remoteHits.map((hit) => {
+                const conv = convById.get(hit.conversationId);
+                const title = conversationTitle(conv, currentUid, usersById);
+                const peerUid =
+                  conv?.type === 'direct' ? conv.memberIds.find((id) => id !== currentUid) : undefined;
+                const peer = peerUid ? usersById[peerUid] : undefined;
+                return (
+                  <button
+                    key={`${hit.conversationId}:${hit.messageId}`}
+                    type="button"
+                    className="nc-ctx-item nc-search-hit"
+                    onClick={() => jumpRemoteHit(hit)}
+                  >
+                    <Avatar
+                      name={title}
+                      photoURL={peer?.photoURL}
+                      seed={peerUid || hit.conversationId}
+                      size={32}
+                      variant={
+                        conv?.type === 'saved'
+                          ? 'saved'
+                          : conv?.type === 'group' || conv?.type === 'channel'
+                            ? 'group'
+                            : 'user'
+                      }
+                    />
+                    <span className="nc-search-hit-main">
+                      <span className="nc-search-hit-title">{title}</span>
+                      <span className="nc-search-snippet">{highlightSnippet(hit.snippet, rawQuery)}</span>
+                      <span className="nc-search-hit-convid">{hit.conversationId}</span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>

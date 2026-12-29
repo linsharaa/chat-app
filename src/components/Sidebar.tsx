@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Archive,
+  ArchiveRestore,
   BellOff,
   Check,
   CheckCheck,
@@ -35,6 +37,7 @@ import type {
   UserConvState,
   UserProfile,
 } from '../types/chat';
+import '../styles/chatlist.css';
 
 export type NavTab = 'contacts' | 'chats' | 'moments' | 'settings';
 
@@ -67,6 +70,7 @@ interface SidebarProps {
   onToggleTheme: () => void;
   onTogglePinConv: (convId: string, pinned: boolean) => void;
   onToggleMuteConv: (convId: string, muted: boolean) => void;
+  onToggleArchiveConv?: (convId: string, archived: boolean) => void;
   onSaveSettings: (updates: {
     displayName: string;
     handle: string;
@@ -109,6 +113,7 @@ export function Sidebar({
   onToggleTheme,
   onTogglePinConv,
   onToggleMuteConv,
+  onToggleArchiveConv,
   onSaveSettings,
   onSignIn,
   onSignOut,
@@ -121,6 +126,7 @@ export function Sidebar({
     convId: string;
     isPinned: boolean;
     isMuted: boolean;
+    isArchived: boolean;
   } | null>(null);
 
   const [editName, setEditName] = useState(currentUser?.displayName || '');
@@ -177,6 +183,18 @@ export function Sidebar({
         peerUid: null as string | null,
       };
     }
+    if (conv.type === 'channel') {
+      return {
+        title: conv.title || '频道',
+        tag: '频道',
+        subtitle: `${conv.memberIds.length} 人`,
+        photoURL: '',
+        online: false,
+        variant: 'group' as const,
+        seed: conv.id,
+        peerUid: null as string | null,
+      };
+    }
     const peerUid = conv.memberIds.find((id) => id !== currentUser?.uid) || currentUser?.uid || '';
     const peer = usersById[peerUid];
     const lastSeen = tsToDate(peer?.lastSeenAt);
@@ -208,8 +226,15 @@ export function Sidebar({
     .filter((conv) => {
       const st = myConvStates[conv.id];
       const unread = getUnread(conv);
+      const archived = !!st?.isArchived;
+      if (filter === 'archived') {
+        if (!archived) return false;
+      } else if (archived) {
+        return false;
+      }
       if (filter === 'unread' && unread <= 0) return false;
       if (filter === 'groups' && conv.type !== 'group') return false;
+      if (filter === 'channels' && conv.type !== 'channel') return false;
       if (filter === 'pinned' && !st?.isPinned) return false;
 
       if (searchText.trim()) {
@@ -355,7 +380,9 @@ export function Sidebar({
                 ),
               },
               { value: 'groups', label: '群聊' },
+              { value: 'channels', label: '频道' },
               { value: 'pinned', label: '置顶' },
+              { value: 'archived', label: '归档' },
             ]}
           />
         </div>
@@ -515,6 +542,7 @@ export function Sidebar({
                         convId: conv.id,
                         isPinned: !!st?.isPinned,
                         isMuted: !!st?.isMuted,
+                        isArchived: !!st?.isArchived,
                       });
                     }}
                   >
@@ -531,6 +559,7 @@ export function Sidebar({
                       <div className="nc-row-top">
                         <div className="nc-row-title">
                           <span>{disp.title}</span>
+                          {disp.tag && <span className="nc-row-tag">{disp.tag}</span>}
                           {st?.isMuted && (
                             <BellOff
                               size={12}
@@ -895,6 +924,17 @@ export function Sidebar({
             >
               <BellOff size={15} />
               <span>{convMenu.isMuted ? '取消静音' : '静音通知'}</span>
+            </button>
+            <button
+              type="button"
+              className="nc-ctx-item"
+              onClick={() => {
+                onToggleArchiveConv?.(convMenu.convId, !convMenu.isArchived);
+                setConvMenu(null);
+              }}
+            >
+              {convMenu.isArchived ? <ArchiveRestore size={15} /> : <Archive size={15} />}
+              <span>{convMenu.isArchived ? '取消归档' : '归档'}</span>
             </button>
           </div>
         </div>

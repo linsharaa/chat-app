@@ -190,7 +190,11 @@ html body .nc-shell .nc-stage {
 }
 
 html body .nc-shell .nc-chat-header {
-  padding-top: var(--nc-safe-top);
+  padding-top: max(8px, var(--nc-safe-top));
+}
+
+html body .nc-shell .nc-stage-top {
+  padding-top: 8px;
 }
 
 html body .nc-shell .nc-composer-dock {
@@ -225,8 +229,39 @@ html body .nc-mobile-back {
     display: none;
   }
 
-  html body .nc-shell:not(.chat-open) .nc-stage-wrap {
+  html body .nc-shell:not(.chat-open):not(.aux-open) .nc-stage-wrap {
     display: none;
+  }
+
+  html body .nc-shell.aux-open:not(.chat-open) .nc-sidebar {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: auto;
+    width: 100%;
+    background: transparent;
+    border: 0;
+    pointer-events: none;
+    z-index: 80;
+  }
+
+  html body .nc-shell.aux-open:not(.chat-open) .nc-sidebar > :not(.nc-nav-bar-wrap) {
+    display: none;
+  }
+
+  html body .nc-shell.aux-open:not(.chat-open) .nc-nav-bar-wrap {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 90;
+    pointer-events: auto;
+  }
+
+  html body .nc-shell.aux-open:not(.chat-open) .nc-stage-wrap {
+    display: flex;
+    position: relative;
+    z-index: 1;
+    padding-bottom: calc(64px + var(--nc-safe-bottom));
   }
 
   html body .nc-mobile-back {

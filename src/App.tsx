@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDown,
   ArrowLeft,
-  Info,
   Pin,
   Search,
   Timer,
@@ -30,12 +29,13 @@ import {
 import type { PreparedMedia } from './lib/media';
 import { formatDateDivider, formatLastSeen, playMessageChime, tsToDate } from './lib/utils';
 import { joinChat, resumeChat } from './lib/api';
+import { createChannel, joinInvite, markViewOnce, setMessageStar, votePoll } from './lib/plusApi';
+import { startCall } from './lib/calls';
 import { hydrateBootstrap, type ChatBootstrap } from './lib/hydrate';
 import { connectRealtime } from './lib/realtime';
 import { clearSession, readSession, writeSession, type ChatSession } from './lib/session';
 import { Avatar } from './components/Avatar';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
 import { GlassCard } from '@/components/liquid-glass/glass-card';
 import { GlassInput } from '@/components/liquid-glass/glass-input';
 import { Sidebar, type NavTab } from './components/Sidebar';
@@ -44,6 +44,11 @@ import { MessageContextMenu } from './components/MessageContextMenu';
 import { Composer } from './components/Composer';
 import { InfoDrawer } from './components/InfoDrawer';
 import { JoinScreen } from './components/JoinScreen';
+import { MomentsPane } from './components/MomentsPane';
+import { ContactsPane } from './components/ContactsPane';
+import { StarredPane } from './components/StarredPane';
+import { ChatHeaderActions } from './components/ChatHeaderActions';
+import { CallOverlay } from './components/CallOverlay';
 import {
   CommandSearchModal,
   ForwardModal,
@@ -60,6 +65,9 @@ import type {
   ReplyPreview,
   UserConvState,
   UserProfile,
+  StarredMessage,
+  StatusItem,
+  ContactRelation,
 } from './types/chat';
 
 export default function App() {
@@ -72,6 +80,17 @@ export default function App() {
   const [joinError, setJoinError] = useState<string | null>(null);
   const [messagesByConv, setMessagesByConv] = useState<Record<string, ChatMessage[]>>({});
   const [membersByConv, setMembersByConv] = useState<Record<string, Record<string, ConversationMember>>>({});
+  const [stars, setStars] = useState<StarredMessage[]>([]);
+  const [statuses, setStatuses] = useState<StatusItem[]>([]);
+  const [contacts, setContacts] = useState<Record<string, ContactRelation>>({});
+  const [stickers, setStickers] = useState<string[]>([]);
+  const [starredOpen, setStarredOpen] = useState(false);
+  const [incomingCall, setIncomingCall] = useState<{
+    callId: string;
+    fromUid: string;
+    video: boolean;
+  } | null>(null);
+  const [callOpen, setCallOpen] = useState(false);
 
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -147,6 +166,10 @@ export default function App() {
     setMyConvStates(data.convStates);
     setMembersByConv(data.members);
     setMessagesByConv(data.messages);
+    setStars(data.stars || []);
+    setStatuses(data.statuses || []);
+    setContacts(data.contacts || {});
+    setStickers(data.stickers || []);
     const mine: Record<string, ConversationMember> = {};
     for (const [convId, map] of Object.entries(data.members)) {
       if (data.profile.uid && map[data.profile.uid]) {
@@ -218,6 +241,20 @@ export default function App() {
   const openInviteIfNeeded = useCallback(
     async (user: ChatSession, currentProfile: UserProfile) => {
       const params = new URLSearchParams(window.location.search);
+      const joinCode = params.get('join');
+      if (joinCode && !handledInviteRef.current) {
+        handledInviteRef.current = true;
+        try {
+          const joined = await joinInvite(joinCode);
+          setNavTab('chats');
+          setActiveConvId(joined.conversation.id);
+          showToast('已通过邀请加入');
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : '邀请无效');
+        }
+        window.history.replaceState({}, '', window.location.pathname);
+        return;
+      }
       const inviteHandle = params.get('chat');
       if (!inviteHandle || handledInviteRef.current) return;
       handledInviteRef.current = true;
@@ -351,6 +388,20 @@ export default function App() {
         });
       },
       onStatus: (connected) => setIsOnline(connected ? navigator.onLine : false),
+      onEvent: (payload) => {
+        if (payload.type === 'status' && payload.status) {
+          setStatuses((prev) => {
+            const next = prev.filter((s) => s.id !== (payload.status as StatusItem).id);
+            next.unshift(payload.status as StatusItem);
+            return next;
+          });
+        }
+        if (payload.type === 'call-invite' && payload.call) {
+          const call = payload.call as { id: string; fromUid: string; video: boolean };
+          setIncomingCall({ callId: call.id, fromUid: call.fromUid, video: !!call.video });
+          setCallOpen(true);
+        }
+      },
     });
   }, [authUser, applyBootstrap]);
 
@@ -602,7 +653,8 @@ export default function App() {
     type: 'image' | 'file' | 'voice',
     caption: string,
     media: PreparedMedia,
-    isSilent: boolean
+    isSilent: boolean,
+    viewOnce = false
   ) => {
     if (!authUser || !activeConv) {
       return;
@@ -616,9 +668,37 @@ export default function App() {
       preparedMedia: media,
       replyTo,
       isSilent,
+      viewOnce,
     });
     setReplyTo(null);
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const handleSendSticker = async (sticker: string, isSilent: boolean) => {
+    if (!authUser || !activeConv) return;
+    await sendMessage({
+      conv: activeConv,
+      senderUid: authUser.uid,
+      senderConvState: myConvStates[activeConv.id],
+      type: 'sticker',
+      content: sticker,
+      replyTo,
+      isSilent,
+    });
+    setReplyTo(null);
+  };
+
+  const handleSendPoll = async (question: string, options: string[], isSilent: boolean) => {
+    if (!authUser || !activeConv) return;
+    await sendMessage({
+      conv: activeConv,
+      senderUid: authUser.uid,
+      senderConvState: myConvStates[activeConv.id],
+      type: 'poll',
+      content: question,
+      poll: { question, options: options.map((text) => ({ text })) },
+      isSilent,
+    });
   };
 
   const handleEditLastOwn = () => {
@@ -761,7 +841,11 @@ export default function App() {
   }
 
   return (
-    <div className={`nc-shell ${activeConvId && authUser ? 'chat-open' : ''}`}>
+    <div
+      className={`nc-shell ${activeConvId || starredOpen ? 'chat-open' : ''} ${
+        navTab === 'moments' || navTab === 'contacts' ? 'aux-open' : ''
+      }`}
+    >
       <Sidebar
         currentUser={profile}
         authLoading={authLoading}
@@ -812,6 +896,11 @@ export default function App() {
           saveUserConvState(authUser.uid, convId, myConvStates[convId], { isMuted: muted });
           showToast(muted ? '已静音该对话' : '已恢复通知');
         }}
+        onToggleArchiveConv={(convId, archived) => {
+          if (!authUser) return;
+          saveUserConvState(authUser.uid, convId, myConvStates[convId], { isArchived: archived });
+          showToast(archived ? '已归档对话' : '已取消归档');
+        }}
         onSaveSettings={async (updates) => {
           if (!profile) return;
           await Promise.all([
@@ -852,7 +941,43 @@ export default function App() {
             </div>
           )}
 
-          {!activeConv ? (
+          {navTab === 'moments' && profile ? (
+            <MomentsPane
+              currentUid={profile.uid}
+              usersById={usersById}
+              statuses={statuses}
+              onPosted={() => {
+                resumeChat(authUser.token)
+                  .then(({ bootstrap }) => applyBootstrap(hydrateBootstrap(bootstrap)))
+                  .catch(() => {});
+              }}
+              onNotify={showToast}
+            />
+          ) : starredOpen ? (
+            <StarredPane
+              stars={stars}
+              conversations={conversations}
+              onOpen={(conversationId, messageId) => {
+                setStarredOpen(false);
+                setNavTab('chats');
+                setActiveConvId(conversationId);
+                window.setTimeout(() => jumpToMessage(messageId), 250);
+              }}
+            />
+          ) : navTab === 'contacts' && profile ? (
+            <ContactsPane
+              currentUser={profile}
+              users={Object.values(usersById)}
+              contacts={contacts}
+              onStartDirect={async (peerUid) => {
+                const convId = await startDirectChat(profile.uid, peerUid);
+                setNavTab('chats');
+                openConversation(convId);
+              }}
+              onContactsChange={setContacts}
+              onNotify={showToast}
+            />
+          ) : !activeConv ? (
             <div className="nc-welcome-center">
               <GlassCard
                 surface="hybrid"
@@ -860,6 +985,9 @@ export default function App() {
               >
                 选择对话
               </GlassCard>
+              <button type="button" className="nc-join-submit" style={{ marginTop: 12 }} onClick={() => setStarredOpen(true)}>
+                查看收藏
+              </button>
             </div>
           ) : (
             <>
@@ -914,29 +1042,45 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="nc-header-actions">
-                    <GlassButtonGroup size="md" aria-label="对话操作">
-                      <GlassButtonGroupItem
-                        aria-label="搜索"
-                        title="搜索"
-                        className={`px-0 ${inChatSearchOpen ? 'text-[#007aff] dark:text-[#2f95ff]' : ''}`}
-                        onClick={() => {
-                          setInChatSearchOpen((o) => !o);
-                          setInChatQuery('');
-                        }}
-                      >
-                        <Search />
-                      </GlassButtonGroupItem>
-                      <GlassButtonGroupItem
-                        aria-label="信息"
-                        title="信息"
-                        className={`px-0 ${infoOpen ? 'text-[#007aff] dark:text-[#2f95ff]' : ''}`}
-                        onClick={() => setInfoOpen((o) => !o)}
-                      >
-                        <Info />
-                      </GlassButtonGroupItem>
-                    </GlassButtonGroup>
-                  </div>
+                  <ChatHeaderActions
+                    convType={activeConv.type}
+                    memberCount={activeConv.memberIds.length}
+                    searchOpen={inChatSearchOpen}
+                    infoOpen={infoOpen}
+                    onSearch={() => {
+                      setInChatSearchOpen((o) => !o);
+                      setInChatQuery('');
+                    }}
+                    onInfo={() => setInfoOpen((o) => !o)}
+                    onVoiceCall={
+                      activePeerUid
+                        ? () => {
+                            setCallOpen(true);
+                            startCall({
+                              toUid: activePeerUid,
+                              conversationId: activeConv.id,
+                              video: false,
+                              peerName: activeTitle,
+                              currentUid: authUser.uid,
+                            }).catch((err) => showToast(err instanceof Error ? err.message : '无法发起通话'));
+                          }
+                        : undefined
+                    }
+                    onVideoCall={
+                      activePeerUid
+                        ? () => {
+                            setCallOpen(true);
+                            startCall({
+                              toUid: activePeerUid,
+                              conversationId: activeConv.id,
+                              video: true,
+                              peerName: activeTitle,
+                              currentUid: authUser.uid,
+                            }).catch((err) => showToast(err instanceof Error ? err.message : '无法发起通话'));
+                          }
+                        : undefined
+                    }
+                  />
                 </header>
 
                 {inChatSearchOpen && (
@@ -1085,6 +1229,14 @@ export default function App() {
                           }
                           onOpenImage={(url, fileName) => setLightbox({ url, fileName })}
                           currentUid={authUser.uid}
+                          onVotePoll={(target, optionId) => {
+                            votePoll(activeConv.id, target.id, optionId).catch((err) =>
+                              showToast(err instanceof Error ? err.message : '投票失败')
+                            );
+                          }}
+                          onViewOnce={(target) => {
+                            markViewOnce(activeConv.id, target.id).catch(() => {});
+                          }}
                         />
                       </React.Fragment>
                     );
@@ -1116,6 +1268,8 @@ export default function App() {
                 }}
                 onSendText={handleSendText}
                 onSendMedia={handleSendMedia}
+                onSendSticker={handleSendSticker}
+                onSendPoll={handleSendPoll}
                 onEditLastOwnMessage={handleEditLastOwn}
                 onTyping={handleTyping}
                 onError={showToast}
@@ -1131,6 +1285,7 @@ export default function App() {
             currentUser={profile}
             usersById={usersById}
             messages={visibleMessages}
+            members={activeMembers}
             theme={theme}
             onClose={() => setInfoOpen(false)}
             onTogglePin={() => {
@@ -1168,7 +1323,17 @@ export default function App() {
           message={contextMenu.message}
           isOwn={contextMenu.message.senderId === authUser.uid}
           isPinned={activeConv.pinnedMessageId === contextMenu.message.id}
+          isStarred={stars.some((s) => s.messageId === contextMenu.message.id)}
           onClose={() => setContextMenu(null)}
+          onToggleStar={() => {
+            const starred = stars.some((s) => s.messageId === contextMenu.message.id);
+            setMessageStar(activeConv.id, contextMenu.message.id, !starred)
+              .then((data) => {
+                setStars(data.stars || []);
+                showToast(starred ? '已取消收藏' : '已收藏消息');
+              })
+              .catch((err) => showToast(err instanceof Error ? err.message : '收藏失败'));
+          }}
           onReact={(emoji) =>
             toggleMessageReaction(
               activeConv.id,
@@ -1241,9 +1406,13 @@ export default function App() {
             const convId = await startDirectChat(profile.uid, peerUid);
             setActiveConvId(convId);
           }}
-          onCreateGroup={async (title, memberUids) => {
+            onCreateGroup={async (title, memberUids) => {
             const convId = await createGroupChat(profile.uid, profile.displayName, title, memberUids);
             setActiveConvId(convId);
+          }}
+          onCreateChannel={async (title) => {
+            const created = await createChannel(title);
+            setActiveConvId(created.conversation.id);
           }}
         />
       )}
@@ -1313,6 +1482,10 @@ export default function App() {
             setActiveConvId(convId);
           }}
           onJumpMessage={jumpToMessage}
+          onJumpRemoteMessage={(conversationId, messageId) => {
+            setActiveConvId(conversationId);
+            window.setTimeout(() => jumpToMessage(messageId), 250);
+          }}
         />
       )}
 
@@ -1321,6 +1494,22 @@ export default function App() {
           url={lightbox.url}
           fileName={lightbox.fileName}
           onClose={() => setLightbox(null)}
+        />
+      )}
+
+      {callOpen && (
+        <CallOverlay
+          currentUid={authUser.uid}
+          peerName={
+            incomingCall
+              ? usersById[incomingCall.fromUid]?.displayName || '来电'
+              : activeTitle
+          }
+          incoming={incomingCall}
+          onClose={() => {
+            setCallOpen(false);
+            setIncomingCall(null);
+          }}
         />
       )}
 

@@ -1,0 +1,163 @@
+/* === Group / channel admin tools === */
+
+.nc-announce-card {
+  gap: 10px;
+}
+
+.nc-announce-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nc-announce-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.03em;
+}
+
+.nc-announce-body {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.nc-announce-empty {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.nc-announce-editor {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--bg-app);
+  color: var(--text-primary);
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.5;
+  outline: none;
+}
+
+.nc-announce-editor:focus {
+  border-color: var(--accent);
+}
+
+.nc-announce-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.nc-announce-actions,
+.nc-invite-actions,
+.nc-member-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.nc-invite-url {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  word-break: break-all;
+  line-height: 1.45;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+}
+
+.nc-member-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nc-member-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.nc-member-name {
+  font-size: 13.5px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.nc-member-handle {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.nc-role-badge {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+.nc-role-badge.owner {
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.16);
+}
+
+.nc-role-badge.admin {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.nc-role-badge.member {
+  color: var(--text-muted);
+  background: var(--bg-hover);
+}
+
+[data-theme='dark'] .nc-role-badge.owner {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.18);
+}
+
+.nc-text-btn {
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 12.5px;
+  padding: 0;
+  cursor: pointer;
+}
+
+.nc-text-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.nc-channel-hint {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.nc-group-error {
+  font-size: 12.5px;
+  color: var(--danger);
+}

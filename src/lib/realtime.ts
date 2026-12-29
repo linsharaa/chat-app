@@ -17,6 +17,7 @@ export interface RealtimeHandlers {
   onMember: (conversationId: string, member: ConversationMember) => void;
   onMessage: (conversationId: string, message: ChatMessage) => void;
   onStatus?: (connected: boolean) => void;
+  onEvent?: (payload: Record<string, unknown>) => void;
 }
 
 export function connectRealtime(handlers: RealtimeHandlers): () => void {
@@ -71,6 +72,8 @@ export function connectRealtime(handlers: RealtimeHandlers): () => void {
           handlers.onMember(String(payload.conversationId), hydrateConversationMember(payload.member));
         } else if (payload.type === 'message' && payload.message && payload.conversationId) {
           handlers.onMessage(String(payload.conversationId), hydrateMessage(payload.message as Record<string, unknown>));
+        } else {
+          handlers.onEvent?.(payload);
         }
       } catch {
         // ignore malformed events
