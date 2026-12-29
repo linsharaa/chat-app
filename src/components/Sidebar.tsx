@@ -831,11 +831,18 @@ export function Sidebar({
       <nav
         className="nc-nav-bar-wrap"
         aria-label="主导航"
-        onClick={(event) => {
-          const tab = (event.target as HTMLElement | null)?.closest('[role="tab"]');
-          if (!(tab instanceof HTMLElement)) return;
+        onPointerUp={(event) => {
+          if (event.button !== 0) return;
           const tabs = Array.from(event.currentTarget.querySelectorAll('[role="tab"]'));
-          const index = tabs.indexOf(tab);
+          const index = tabs.findIndex((tab) => {
+            const rect = tab.getBoundingClientRect();
+            return (
+              event.clientX >= rect.left &&
+              event.clientX <= rect.right &&
+              event.clientY >= rect.top &&
+              event.clientY <= rect.bottom
+            );
+          });
           const next = (['chats', 'contacts', 'moments', 'settings'] as const)[index];
           if (next) onChangeNavTab(next);
         }}
