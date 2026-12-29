@@ -25,6 +25,7 @@ import {
   updateMyMemberState,
   updateUserPrivatePrefs,
   updateUserProfile,
+  deleteAccount,
 } from './lib/chatService';
 import type { PreparedMedia } from './lib/media';
 import { formatDateDivider, formatLastSeen, playMessageChime, tsToDate } from './lib/utils';
@@ -34,6 +35,8 @@ import { startCall } from './lib/calls';
 import { hydrateBootstrap, type ChatBootstrap } from './lib/hydrate';
 import { connectRealtime } from './lib/realtime';
 import { clearSession, readSession, writeSession, type ChatSession } from './lib/session';
+import { nativeBackendMissing } from './lib/origin';
+import { syncIosStatusBar } from './lib/ios';
 import { Avatar } from './components/Avatar';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassCard } from '@/components/liquid-glass/glass-card';
@@ -140,6 +143,7 @@ export default function App() {
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const messagesBoxRef = useRef<HTMLDivElement | null>(null);
+  const stickToBottomRef = useRef(true);
   const lastTypingSentRef = useRef<number>(0);
   const prevSeqRef = useRef<Record<string, number>>({});
   const soundEnabledRef = useRef(true);
@@ -194,6 +198,7 @@ export default function App() {
     if (statusMeta) {
       statusMeta.setAttribute('content', 'black-translucent');
     }
+    void syncIosStatusBar(theme);
   }, [theme]);
 
   useEffect(() => {
@@ -516,13 +521,41 @@ export default function App() {
     if (!box) return;
     const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 180;
     if (nearBottom) {
+      stickToBottomRef.current = true;
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
   }, [visibleMessages.length, activeConvId]);
 
+  useEffect(() => {
+    const stick = () => {
+      const box = messagesBoxRef.current;
+      if (!box || !stickToBottomRef.current) return;
+      box.scrollTop = box.scrollHeight;
+      window.requestAnimationFrame(() => {
+        const next = messagesBoxRef.current;
+        if (next && stickToBottomRef.current) next.scrollTop = next.scrollHeight;
+      });
+      window.setTimeout(() => {
+        const next = messagesBoxRef.current;
+        if (next && stickToBottomRef.current) next.scrollTop = next.scrollHeight;
+      }, 90);
+    };
+    window.addEventListener('nc-viewport', stick);
+    window.visualViewport?.addEventListener('resize', stick);
+    return () => {
+      window.removeEventListener('nc-viewport', stick);
+      window.visualViewport?.removeEventListener('resize', stick);
+    };
+  }, [activeConvId]);
+
   const handleJoin = async (displayName: string, handle: string) => {
     setJoinBusy(true);
     setJoinError(null);
+    if (nativeBackendMissing()) {
+      setJoinError('这台 iPhone 应用还没有配置聊天服务器地址');
+      setJoinBusy(false);
+      return;
+    }
     try {
       const { session, bootstrap } = await joinChat(displayName, handle || undefined);
       writeSession(session);
@@ -538,6 +571,11 @@ export default function App() {
     } finally {
       setJoinBusy(false);
     }
+  };
+
+  const handleDeleteAccount = async () => {
+    await deleteAccount();
+    await handleSignOut();
   };
 
   const handleSignOut = async () => {
@@ -954,6 +992,10 @@ export default function App() {
           await handleSignOut();
           showToast('已退出登录');
         }}
+        onDeleteAccount={async () => {
+          await handleDeleteAccount();
+          showToast('账号已删除');
+        }}
         onNotify={showToast}
       />
 
@@ -1191,6 +1233,7 @@ export default function App() {
                 onScroll={(e) => {
                   const box = e.currentTarget;
                   const dist = box.scrollHeight - box.scrollTop - box.clientHeight;
+                  stickToBottomRef.current = dist < 180;
                   setShowScrollDown(dist > 260);
                 }}
               >

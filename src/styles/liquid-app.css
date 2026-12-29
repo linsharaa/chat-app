@@ -311,6 +311,7 @@ body,
 
   .nc-shell.aux-open:not(.chat-open) .nc-stage-wrap {
     padding-bottom: 0;
+    box-sizing: border-box;
   }
 
   .nc-shell.aux-open .nc-contacts-scroll,

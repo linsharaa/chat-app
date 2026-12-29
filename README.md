@@ -38,7 +38,7 @@ npm start
 
 ## iOS / App Store
 
-界面已按 iPhone 安全区、主屏幕、键盘和 16px 输入框处理。上架时用 Capacitor 包一层原生壳：
+界面已按 iPhone 安全区、主屏幕、键盘和 16px 输入框处理。iPhone / iPad 上使用 CSS 毛玻璃，避免 WKWebView 的 WebGL 进程把整页打空白。上架时用 Capacitor 包一层原生壳：
 
 ```bash
 npm install
@@ -61,3 +61,11 @@ CAPACITOR_SERVER_URL=https://your-chat-host.example npx cap sync ios
 ```
 
 Xcode 里需要配置签名、Bundle ID `app.liaotian.chat`，并确认相机、麦克风、相册权限说明。App Store 图标使用 `public/icon-1024.png`。
+
+上架前还需要：
+
+- 用 Apple Developer 账号签名并归档
+- 后端必须是公网 HTTPS，构建时写入 `VITE_API_ORIGIN`
+- 在 App Store Connect 填写隐私政策链接；应用内的进入页和设置页也可以打开「隐私政策」
+- 设置里提供「删除账号」，满足账号删除要求
+- 真机确认安全区、键盘、刘海屏和底部横条不会挡住输入框与标签栏

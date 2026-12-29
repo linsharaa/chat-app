@@ -5241,9 +5241,24 @@ export const settled = (canvas: HTMLCanvasElement) => {
   return canvas
 }
 
+/**
+ * iPhone / iPad WKWebView can lose the whole page when the WebGL GPU process dies.
+ * Those devices keep the kit's CSS glass instead of starting the shared WebGL engine.
+ */
+export function prefersCssGlass(): boolean {
+  if (typeof navigator === 'undefined') return false
+  const root = document.documentElement
+  if (root.classList.contains('nc-ios') || root.classList.contains('nc-native')) return true
+  const ua = navigator.userAgent || ''
+  if (/iP(hone|ad|od)/.test(ua)) return true
+  if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) return true
+  const proto = typeof location === 'undefined' ? '' : location.protocol
+  return proto === 'capacitor:' || proto === 'ionic:'
+}
+
 /** The shared engine (created on first use, client only). `null` = no WebGL2: use the CSS look. */
 export function getGlassEngine(): GlassEngine | null {
   if (typeof window === 'undefined') return null
-  if (engine === undefined) engine = createEngine()
+  if (engine === undefined) engine = prefersCssGlass() ? null : createEngine()
   return engine
 }

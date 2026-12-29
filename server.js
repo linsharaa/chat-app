@@ -121,6 +121,7 @@ function publicUser(user) {
     readReceiptsEnabled: user.readReceiptsEnabled !== false,
     lastSeenAt: user.lastSeenAt || null,
     createdAt: user.createdAt || null,
+    deleted: !!user.deletedAt,
   };
 }
 
@@ -232,7 +233,9 @@ function ensureSavedChat(user) {
 function userFromToken(rawToken) {
   if (!rawToken) return null;
   const userUid = store.tokens[rawToken];
-  return userUid ? store.users[userUid] || null : null;
+  const user = userUid ? store.users[userUid] || null : null;
+  if (!user || user.deletedAt) return null;
+  return user;
 }
 
 function authUser(req) {
@@ -528,7 +531,48 @@ async function handleApi(req, res, pathname) {
   }
 
   if (req.method === 'GET' && pathname === '/api/users') {
-    json(res, 200, { users: Object.values(store.users).map(publicUser) });
+    json(res, 200, {
+      users: Object.values(store.users)
+        .filter((item) => !item.deletedAt)
+        .map(publicUser),
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && pathname === '/api/account/delete') {
+    ensurePlusStore(store);
+    for (const [sessionToken, ownerUid] of Object.entries(store.tokens)) {
+      if (ownerUid === user.uid) delete store.tokens[sessionToken];
+    }
+    if (user.handle) delete store.handles[user.handle];
+    delete store.prefs[user.uid];
+    delete store.stars[user.uid];
+    delete store.contacts[user.uid];
+    for (const map of Object.values(store.contacts)) {
+      if (map && typeof map === 'object') delete map[user.uid];
+    }
+    for (const [statusId, status] of Object.entries(store.statuses)) {
+      if (status && status.uid === user.uid) delete store.statuses[statusId];
+    }
+    const sockets = socketsByUid.get(user.uid);
+    if (sockets) {
+      for (const ws of sockets) {
+        try {
+          ws.close();
+        } catch {
+          // ignore close errors
+        }
+      }
+      socketsByUid.delete(user.uid);
+    }
+    user.displayName = '已注销用户';
+    user.handle = `deleted_${String(user.uid).replace(/[^a-z0-9]/g, '').slice(-10) || 'user'}`;
+    user.photoURL = '';
+    user.bio = '';
+    user.deletedAt = now();
+    persistSoon();
+    broadcastToUsers(Object.keys(store.users), { type: 'user', user: publicUser(user) });
+    json(res, 200, { ok: true });
     return;
   }
 

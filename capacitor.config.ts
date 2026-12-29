@@ -23,7 +23,7 @@ const config: CapacitorConfig = {
     : undefined,
   plugins: {
     Keyboard: {
-      resize: 'none',
+      resize: 'native',
     },
     StatusBar: {
       overlaysWebView: true,

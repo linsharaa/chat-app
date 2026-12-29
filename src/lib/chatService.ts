@@ -43,6 +43,13 @@ export async function updateUserProfile(
   });
 }
 
+export async function deleteAccount(): Promise<void> {
+  await api('/api/account/delete', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+}
+
 export async function updateUserPrivatePrefs(
   _uid: string,
   updates: {

@@ -386,6 +386,7 @@ export function Composer({
       <input
         ref={fileInputRef}
         type="file"
+        accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.txt"
         hidden
         onChange={(e) => {
           const f = e.target.files?.[0];
@@ -782,6 +783,9 @@ export function Composer({
               <textarea
                 ref={textareaRef}
                 rows={1}
+                enterKeyHint="send"
+                autoCapitalize="sentences"
+                autoCorrect="on"
                 value={value}
                 placeholder={
                   editingMessage

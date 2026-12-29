@@ -19,6 +19,7 @@ export interface UserProfile {
   readReceiptsEnabled: boolean;
   lastSeenAt: Timestamp | null;
   createdAt: Timestamp | null;
+  deleted?: boolean;
 }
 
 export interface UserPrivatePrefs {

@@ -161,6 +161,19 @@ async function main() {
     'starred message missing from /api/starred'
   );
 
+  await request('/api/account/delete', {
+    token: bob.token,
+    method: 'POST',
+    body: {},
+  });
+  let resumeFailed = false;
+  try {
+    await request('/api/resume', { method: 'POST', body: { token: bob.token } });
+  } catch {
+    resumeFailed = true;
+  }
+  assert(resumeFailed, 'deleted account token should stop working');
+
   console.log('OK');
 }
 

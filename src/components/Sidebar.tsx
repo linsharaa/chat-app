@@ -25,6 +25,7 @@ import {
   X,
 } from 'lucide-react';
 import { Avatar } from './Avatar';
+import { PrivacyPolicy } from './PrivacyPolicy';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassCard } from '@/components/liquid-glass/glass-card';
 import { GlassInput } from '@/components/liquid-glass/glass-input';
@@ -85,6 +86,7 @@ interface SidebarProps {
   }) => Promise<void>;
   onSignIn: () => void;
   onSignOut: () => void;
+  onDeleteAccount?: () => Promise<void> | void;
   onNotify: (msg: string) => void;
 }
 
@@ -123,9 +125,13 @@ export function Sidebar({
   onSaveSettings,
   onSignIn,
   onSignOut,
+  onDeleteAccount,
   onNotify,
 }: SidebarProps) {
   const [contactSort, setContactSort] = useState<'lastSeen' | 'name'>('lastSeen');
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const [convMenu, setConvMenu] = useState<{
     x: number;
     y: number;
@@ -816,6 +822,14 @@ export function Sidebar({
             <GlassButton
               size="lg"
               surface="liquid"
+              className="w-full"
+              onClick={() => setPrivacyOpen(true)}
+            >
+              隐私政策
+            </GlassButton>
+            <GlassButton
+              size="lg"
+              surface="liquid"
               icon={<LogOut />}
               iconPosition="start"
               className="w-full text-[#ff3b30] dark:text-[#ff453a]"
@@ -823,6 +837,33 @@ export function Sidebar({
             >
               退出登录
             </GlassButton>
+            {onDeleteAccount && (
+              <GlassButton
+                size="lg"
+                surface="liquid"
+                className="nc-delete-account w-full text-[#ff3b30] dark:text-[#ff453a]"
+                disabled={deletingAccount}
+                onClick={async () => {
+                  if (!confirmDelete) {
+                    setConfirmDelete(true);
+                    onNotify('再点一次即可删除账号，删除后无法恢复');
+                    return;
+                  }
+                  setDeletingAccount(true);
+                  try {
+                    await onDeleteAccount();
+                  } catch (err) {
+                    setConfirmDelete(false);
+                    onNotify(err instanceof Error ? err.message : '删除账号失败');
+                  } finally {
+                    setDeletingAccount(false);
+                  }
+                }}
+              >
+                {deletingAccount ? '正在删除…' : confirmDelete ? '确认删除账号' : '删除账号'}
+              </GlassButton>
+            )}
+            {privacyOpen && <PrivacyPolicy onClose={() => setPrivacyOpen(false)} />}
           </div>
         )}
       </div>

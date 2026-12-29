@@ -6,6 +6,7 @@
 :root {
   --nc-vvh: 100dvh;
   --nc-keyboard-inset: 0px;
+  --nc-tabbar-clearance: calc(128px + var(--nc-safe-bottom, env(safe-area-inset-bottom, 0px)));
 }
 
 html {
@@ -19,26 +20,44 @@ body,
   height: var(--nc-vvh);
   min-height: var(--nc-vvh);
   overscroll-behavior: none;
+  overflow: hidden;
 }
 
 body {
   width: 100%;
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
 }
 
 @media (max-width: 820px), (pointer: coarse) {
   body {
     position: fixed;
-    inset: 0;
+    top: 0;
+    right: 0;
+    left: 0;
+    bottom: auto;
+    height: var(--nc-vvh);
   }
 }
 
-.nc-shell,
-.nc-join-screen,
-.nc-lg-stage {
-  height: var(--nc-vvh);
-  min-height: var(--nc-vvh);
+/* shell.css pins the chat shell to 100dvh, which stays under the iOS keyboard. */
+html body .nc-shell,
+html body .nc-join-screen,
+html body .nc-lg-stage,
+html body #root {
+  height: var(--nc-vvh) !important;
+  min-height: var(--nc-vvh) !important;
+}
+
+.nc-join-screen {
+  padding-top: max(28px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(24px, env(safe-area-inset-bottom, 0px));
+}
+
+.nc-join-theme-glass {
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: max(16px, env(safe-area-inset-right, 0px));
 }
 
 input:not([type='hidden']):not([type='file']):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='button']):not([type='submit']):not([type='reset']),
@@ -66,14 +85,23 @@ select {
   z-index: 90;
 }
 
-html body .nc-shell .nc-pane-scroll {
-  position: relative;
-  z-index: 1;
-  padding-bottom: calc(108px + env(safe-area-inset-bottom));
+html body .nc-shell .nc-sidebar-header,
+html body .nc-shell .nc-contacts-head,
+html body .nc-shell .mm-header {
+  padding-top: calc(10px + var(--nc-safe-top, env(safe-area-inset-top, 0px))) !important;
 }
 
-html body .nc-shell .nc-settings-pane {
-  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+html.nc-native .mm-header,
+html.nc-ios .mm-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: linear-gradient(180deg, rgba(238, 243, 251, 0.94) 70%, rgba(238, 243, 251, 0));
+}
+
+html.nc-native[data-theme='dark'] .mm-header,
+html.nc-ios[data-theme='dark'] .mm-header {
+  background: linear-gradient(180deg, rgba(7, 11, 20, 0.94) 70%, rgba(7, 11, 20, 0));
 }
 
 @media (max-width: 820px) {
@@ -99,8 +127,22 @@ html body .nc-shell .nc-settings-pane {
     pointer-events: none;
   }
 
+  html body .nc-shell.aux-open:not(.chat-open) .nc-nav-bar-wrap > div,
+  html body .nc-shell.aux-open:not(.chat-open) .nc-nav-bar-wrap [data-glass-host],
+  html body .nc-shell.aux-open:not(.chat-open) .nc-nav-bar-wrap [role='tab'] {
+    pointer-events: auto;
+  }
+
+  /* The floating tab bar overlays the lists. Only the scrollports keep bottom
+     clearance, so the last row can scroll fully above the bar. */
   html body .nc-shell.aux-open:not(.chat-open) .nc-stage-wrap {
-    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+    padding-bottom: 0;
+    box-sizing: border-box;
+  }
+
+  html body .nc-shell:not(.chat-open):not(.aux-open) .nc-sidebar {
+    padding-bottom: 0;
+    box-sizing: border-box;
   }
 
   .nc-composer-row textarea {
@@ -111,28 +153,228 @@ html body .nc-shell .nc-settings-pane {
   html body .nc-shell:not(.chat-open) .nc-pane-scroll,
   html body .nc-shell:not(.chat-open) .nc-contacts-scroll,
   html body .nc-shell:not(.chat-open) .mm-feed,
+  html body .nc-shell:not(.chat-open) .nc-starred-list,
+  html body .nc-shell:not(.chat-open) .nc-settings-pane {
+    margin-bottom: 0;
+    padding-bottom: var(--nc-tabbar-clearance) !important;
+    scroll-padding-bottom: var(--nc-tabbar-clearance);
+  }
+
+  html body .nc-shell:not(.chat-open) .nc-contacts-index {
+    padding-bottom: var(--nc-tabbar-clearance);
+    justify-content: flex-start;
+  }
+
+  /* WebKit drops padding-bottom on a flex column scroller, so the last
+     Moments card and starred row need a real spacer above the tab bar. */
+  html body .nc-shell:not(.chat-open) .mm-feed,
   html body .nc-shell:not(.chat-open) .nc-starred-list {
-    margin-bottom: calc(78px + env(safe-area-inset-bottom));
-    padding-bottom: 16px;
+    padding-bottom: 8px !important;
+  }
+
+  html body .nc-shell:not(.chat-open) .mm-feed::after,
+  html body .nc-shell:not(.chat-open) .nc-starred-list::after {
+    content: '';
+    display: block;
+    flex: 0 0 var(--nc-tabbar-clearance);
+    width: 100%;
+    height: var(--nc-tabbar-clearance);
+    pointer-events: none;
   }
 }
 
-.nc-keyboard-open .nc-nav-bar-wrap {
-  display: none;
+/* Solid-enough scrim so list text cannot show through the floating tab bar. */
+html.nc-native .nc-shell:not(.chat-open) .nc-nav-bar-wrap::before,
+html.nc-ios .nc-shell:not(.chat-open) .nc-nav-bar-wrap::before {
+  content: '';
+  position: absolute;
+  left: -16px;
+  right: -16px;
+  bottom: calc(-1 * max(10px, var(--nc-safe-bottom, 0px)));
+  height: calc(var(--nc-tabbar-clearance) + 8px);
+  pointer-events: none;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    rgba(238, 243, 251, 0) 0%,
+    rgba(238, 243, 251, 0.82) 38%,
+    rgba(238, 243, 251, 0.96) 100%
+  );
+}
+
+html.nc-native[data-theme='dark'] .nc-shell:not(.chat-open) .nc-nav-bar-wrap::before,
+html.nc-ios[data-theme='dark'] .nc-shell:not(.chat-open) .nc-nav-bar-wrap::before {
+  background: linear-gradient(
+    180deg,
+    rgba(7, 11, 20, 0) 0%,
+    rgba(7, 11, 20, 0.82) 38%,
+    rgba(7, 11, 20, 0.96) 100%
+  );
+}
+
+html.nc-keyboard-open .nc-nav-bar-wrap {
+  display: none !important;
+}
+
+.nc-keyboard-open .nc-composer-dock {
+  padding-bottom: calc(10px + var(--nc-keyboard-inset, 0px));
+}
+
+html.nc-keyboard-open body .nc-shell .nc-messages {
+  padding-bottom: 260px !important;
+}
+
+/* header.css loads with the chat and clears the capsule. On iPhone the
+   messages scroll under that bar, so the title needs a solid glass fill. */
+html.nc-ios body .nc-shell .nc-chat-header,
+html.nc-native body .nc-shell .nc-chat-header {
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08) !important;
+  border-radius: 999px;
+}
+
+html.nc-ios[data-theme='dark'] body .nc-shell .nc-chat-header,
+html.nc-native[data-theme='dark'] body .nc-shell .nc-chat-header {
+  background: rgba(28, 30, 36, 0.94) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28) !important;
+}
+
+.nc-privacy-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: calc(12px + var(--nc-safe-top, env(safe-area-inset-top, 0px))) 12px
+    calc(12px + var(--nc-safe-bottom, env(safe-area-inset-bottom, 0px)));
+  background: rgba(8, 12, 20, 0.36);
+}
+
+.nc-privacy-card {
+  width: min(560px, 100%);
+  max-height: min(78dvh, 640px);
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 18px 18px 16px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #0b1220;
+}
+
+html[data-theme='dark'] .nc-privacy-card {
+  background: rgba(28, 30, 36, 0.96);
+  color: #f4f7fb;
+}
+
+.nc-privacy-card h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.nc-privacy-card p,
+.nc-privacy-card li {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.nc-privacy-card ul {
+  margin: 0 0 12px;
+  padding-left: 18px;
+}
+
+.nc-privacy-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 8px;
+  border: 0;
+  background: transparent;
+  color: #0a66e8;
+  font-size: 14px;
 }
 
 .nc-pane-scroll,
 .nc-messages,
 .nc-sidebar-list,
 .mm-feed,
-.nc-contacts-list {
+.nc-contacts-list,
+.nc-contacts-scroll {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
+  overflow-y: auto;
+}
+
+@media (max-width: 820px) {
+  html body .nc-shell .nc-settings-pane .nc-profile-hero {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  html body .nc-shell .nc-settings-pane .nc-profile-hero img,
+  html body .nc-shell .nc-settings-pane .nc-profile-hero .nc-avatar {
+    width: 64px;
+    height: 64px;
+  }
 }
 
 @supports (padding: env(safe-area-inset-bottom)) {
-  .nc-ios.nc-standalone .nc-shell {
+  .nc-ios.nc-standalone .nc-shell,
+  .nc-native .nc-shell {
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
   }
+}
+
+.nc-delete-account {
+  width: 100%;
+  min-height: 44px;
+}
+
+/* Permanent CSS glass on iPhone / iPad, where the WebGL engine stays off. */
+html.nc-css-glass {
+  --glass-card-blur: 18px;
+}
+
+html.nc-css-glass .nc-join-card,
+html.nc-css-glass .mm-composer,
+html.nc-css-glass .mm-card,
+html.nc-css-glass .nc-contacts-profile,
+html.nc-css-glass .nc-starred-row,
+html.nc-css-glass .nc-modal,
+html.nc-css-glass .nc-composer-dock,
+html.nc-css-glass .nc-settings-pane .nc-settings-group,
+html.nc-css-glass .nc-settings-pane .nc-profile-hero,
+html.nc-css-glass .nc-pane-scroll .nc-settings-group {
+  background: color-mix(in srgb, #ffffff 74%, transparent);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+}
+
+html.nc-css-glass[data-theme='dark'] .nc-join-card,
+html.nc-css-glass[data-theme='dark'] .mm-composer,
+html.nc-css-glass[data-theme='dark'] .mm-card,
+html.nc-css-glass[data-theme='dark'] .nc-contacts-profile,
+html.nc-css-glass[data-theme='dark'] .nc-starred-row,
+html.nc-css-glass[data-theme='dark'] .nc-modal,
+html.nc-css-glass[data-theme='dark'] .nc-composer-dock,
+html.nc-css-glass[data-theme='dark'] .nc-settings-pane .nc-settings-group,
+html.nc-css-glass[data-theme='dark'] .nc-settings-pane .nc-profile-hero,
+html.nc-css-glass[data-theme='dark'] .nc-pane-scroll .nc-settings-group {
+  background: color-mix(in srgb, #1c1e24 72%, transparent);
+}
+
+/* Keep list rows from showing through the floating tab bar on iPhone. */
+html.nc-css-glass .nc-shell .nc-nav-bar-wrap [data-glass-host] {
+  background: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(24px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+}
+
+html.nc-css-glass[data-theme='dark'] .nc-shell .nc-nav-bar-wrap [data-glass-host] {
+  background: rgba(28, 30, 36, 0.96) !important;
 }

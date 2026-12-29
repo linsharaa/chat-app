@@ -3,6 +3,7 @@ import { Moon, Sun } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassCard } from '@/components/liquid-glass/glass-card';
 import { GlassInput } from '@/components/liquid-glass/glass-input';
+import { PrivacyPolicy } from './PrivacyPolicy';
 
 interface JoinScreenProps {
   theme: 'light' | 'dark';
@@ -15,6 +16,7 @@ interface JoinScreenProps {
 export function JoinScreen({ theme, busy, error, onToggleTheme, onJoin }: JoinScreenProps) {
   const [displayName, setDisplayName] = useState('');
   const [handle, setHandle] = useState('');
+  const [privacyOpen, setPrivacyOpen] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,7 +56,6 @@ export function JoinScreen({ theme, busy, error, onToggleTheme, onJoin }: JoinSc
           <label className="nc-join-field">
             <span>昵称</span>
             <GlassInput
-              autoFocus
               size="lg"
               value={displayName}
               onValueChange={setDisplayName}
@@ -96,7 +97,11 @@ export function JoinScreen({ theme, busy, error, onToggleTheme, onJoin }: JoinSc
             {busy ? '正在进入…' : '进入聊天'}
           </GlassButton>
         </form>
+        <button type="button" className="nc-privacy-link" onClick={() => setPrivacyOpen(true)}>
+          隐私政策
+        </button>
       </GlassCard>
+      {privacyOpen && <PrivacyPolicy onClose={() => setPrivacyOpen(false)} />}
     </div>
   );
 }
