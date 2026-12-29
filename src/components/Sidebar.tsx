@@ -17,6 +17,7 @@ import {
   Pin,
   Plus,
   Search,
+  Star,
   Sun,
   User,
   UserPlus,
@@ -71,6 +72,8 @@ interface SidebarProps {
   onTogglePinConv: (convId: string, pinned: boolean) => void;
   onToggleMuteConv: (convId: string, muted: boolean) => void;
   onToggleArchiveConv?: (convId: string, archived: boolean) => void;
+  onOpenStarred?: () => void;
+  starredCount?: number;
   onSaveSettings: (updates: {
     displayName: string;
     handle: string;
@@ -114,6 +117,8 @@ export function Sidebar({
   onTogglePinConv,
   onToggleMuteConv,
   onToggleArchiveConv,
+  onOpenStarred,
+  starredCount = 0,
   onSaveSettings,
   onSignIn,
   onSignOut,
@@ -507,6 +512,14 @@ export function Sidebar({
         {/* === CHATS === */}
         {currentUser && navTab === 'chats' && (
           <div>
+            {onOpenStarred && (
+              <button type="button" className="nc-action-row" onClick={onOpenStarred}>
+                <span className="nc-action-icon">
+                  <Star size={19} />
+                </span>
+                <span>收藏{starredCount > 0 ? ` · ${starredCount}` : ''}</span>
+              </button>
+            )}
             {filteredConvs.length === 0 ? (
               <div style={{ padding: '36px 20px', textAlign: 'center', fontSize: 13.5, color: 'var(--text-muted)' }}>
                 {searchText || filter !== 'all' ? '无结果' : '暂无对话'}

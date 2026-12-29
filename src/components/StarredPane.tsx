@@ -1,24 +1,32 @@
 import React, { useMemo } from 'react';
 import type { JSX } from 'react';
-import { Star } from 'lucide-react';
+import { ArrowLeft, Star } from 'lucide-react';
 import { formatSidebarTime } from '../lib/utils';
-import type { Conversation, StarredMessage } from '../types/chat';
+import type { Conversation, StarredMessage, UserProfile } from '../types/chat';
 import '../styles/starred.css';
 
-function conversationTitle(conv: Conversation | undefined): string {
+function conversationTitle(
+  conv: Conversation | undefined,
+  currentUid?: string,
+  usersById?: Record<string, UserProfile>
+): string {
   if (!conv) return '未知对话';
   if (conv.type === 'saved') return '文件助手';
   if (conv.type === 'group') return conv.title || '群聊';
   if (conv.type === 'channel') return conv.title || '频道';
-  return conv.title || '私聊';
+  const peerUid = currentUid ? conv.memberIds.find((id) => id !== currentUid) : undefined;
+  return (peerUid && usersById?.[peerUid]?.displayName) || conv.title || '私聊';
 }
 
 export function StarredPane(props: {
   stars: StarredMessage[];
   conversations: Conversation[];
+  currentUid?: string;
+  usersById?: Record<string, UserProfile>;
   onOpen: (conversationId: string, messageId: string) => void;
+  onClose?: () => void;
 }): JSX.Element {
-  const { stars, conversations, onOpen } = props;
+  const { stars, conversations, currentUid, usersById, onOpen, onClose } = props;
 
   const convById = useMemo(() => {
     const map = new Map<string, Conversation>();
@@ -34,6 +42,11 @@ export function StarredPane(props: {
   return (
     <section className="nc-starred-pane" aria-label="收藏消息">
       <header className="nc-starred-header">
+        {onClose && (
+          <button type="button" className="nc-starred-back" onClick={onClose} aria-label="返回">
+            <ArrowLeft size={18} />
+          </button>
+        )}
         <span className="nc-starred-header-icon" aria-hidden="true">
           <Star size={16} fill="currentColor" />
         </span>
@@ -52,7 +65,7 @@ export function StarredPane(props: {
           </div>
         ) : (
           items.map((star) => {
-            const title = conversationTitle(convById.get(star.conversationId));
+            const title = conversationTitle(convById.get(star.conversationId), currentUid, usersById);
             const preview = star.preview?.trim() || '消息';
             return (
               <button

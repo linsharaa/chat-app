@@ -18,6 +18,18 @@
   border-bottom: 1px solid var(--separator);
 }
 
+.nc-starred-back {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .nc-starred-header-icon {
   width: 28px;
   height: 28px;

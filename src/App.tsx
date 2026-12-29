@@ -791,18 +791,22 @@ export default function App() {
       ? '文件助手'
       : activeConv?.type === 'group'
         ? activeConv.title || '群聊'
-        : activePeer?.displayName || '联系人';
+        : activeConv?.type === 'channel'
+          ? activeConv.title || '频道'
+          : activePeer?.displayName || '联系人';
 
   const activeSubtitle =
     typingNames.length > 0
-      ? activeConv?.type === 'group'
+      ? activeConv?.type === 'group' || activeConv?.type === 'channel'
         ? `${typingNames.join('、')} 正在输入`
         : '正在输入'
       : activeConv?.type === 'saved'
         ? '仅自己'
         : activeConv?.type === 'group'
           ? `${activeConv.memberIds.length} 人`
-          : formatLastSeen(activePeer?.lastSeenAt);
+          : activeConv?.type === 'channel'
+            ? `${activeConv.memberIds.length} 位订阅者`
+            : formatLastSeen(activePeer?.lastSeenAt);
 
   const ttlLabel =
     activeConv?.disappearingTtlSeconds === 60
@@ -842,8 +846,8 @@ export default function App() {
 
   return (
     <div
-      className={`nc-shell ${activeConvId || starredOpen ? 'chat-open' : ''} ${
-        navTab === 'moments' || navTab === 'contacts' ? 'aux-open' : ''
+      className={`nc-shell ${activeConvId ? 'chat-open' : ''} ${
+        navTab === 'moments' || navTab === 'contacts' || starredOpen ? 'aux-open' : ''
       }`}
     >
       <Sidebar
@@ -868,8 +872,16 @@ export default function App() {
         soundEnabled={soundEnabled}
         desktopNotify={desktopNotify}
         onToggleDesktopNotify={handleToggleDesktopNotify}
-        onChangeNavTab={setNavTab}
+        onChangeNavTab={(tab) => {
+          setStarredOpen(false);
+          setNavTab(tab);
+        }}
         onSelectConv={openConversation}
+        onOpenStarred={() => {
+          setStarredOpen(true);
+          setActiveConvId(null);
+        }}
+        starredCount={stars.length}
         onOpenFileHelper={() => {
           if (!authUser) return;
           setNavTab('chats');
@@ -888,16 +900,28 @@ export default function App() {
         onToggleTheme={handleToggleTheme}
         onTogglePinConv={(convId, pinned) => {
           if (!authUser) return;
+          setMyConvStates((prev) => ({
+            ...prev,
+            [convId]: { ...(prev[convId] || { convId, isPinned: false, isMuted: false, draftText: '', privateReadSeq: 0, updatedAt: null }), isPinned: pinned },
+          }));
           saveUserConvState(authUser.uid, convId, myConvStates[convId], { isPinned: pinned });
           showToast(pinned ? '已置顶对话' : '已取消置顶');
         }}
         onToggleMuteConv={(convId, muted) => {
           if (!authUser) return;
+          setMyConvStates((prev) => ({
+            ...prev,
+            [convId]: { ...(prev[convId] || { convId, isPinned: false, isMuted: false, draftText: '', privateReadSeq: 0, updatedAt: null }), isMuted: muted },
+          }));
           saveUserConvState(authUser.uid, convId, myConvStates[convId], { isMuted: muted });
           showToast(muted ? '已静音该对话' : '已恢复通知');
         }}
         onToggleArchiveConv={(convId, archived) => {
           if (!authUser) return;
+          setMyConvStates((prev) => ({
+            ...prev,
+            [convId]: { ...(prev[convId] || { convId, isPinned: false, isMuted: false, draftText: '', privateReadSeq: 0, updatedAt: null }), isArchived: archived },
+          }));
           saveUserConvState(authUser.uid, convId, myConvStates[convId], { isArchived: archived });
           showToast(archived ? '已归档对话' : '已取消归档');
         }}
@@ -957,6 +981,9 @@ export default function App() {
             <StarredPane
               stars={stars}
               conversations={conversations}
+              currentUid={authUser.uid}
+              usersById={usersById}
+              onClose={() => setStarredOpen(false)}
               onOpen={(conversationId, messageId) => {
                 setStarredOpen(false);
                 setNavTab('chats');
@@ -1197,7 +1224,7 @@ export default function App() {
                         <MessageBubble
                           message={msg}
                           isOwn={msg.senderId === authUser.uid}
-                          isGroup={activeConv.type === 'group'}
+                          isGroup={activeConv.type === 'group' || activeConv.type === 'channel'}
                           isFirstInGroup={isFirstInGroup}
                           isLastInGroup={isLastInGroup}
                           senderProfile={usersById[msg.senderId]}
