@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import { Copy, Forward, Pencil, Pin, PinOff, Reply, Trash2 } from 'lucide-react';
+import { Copy, Forward, Pencil, Pin, PinOff, Reply, Star, StarOff, Trash2 } from 'lucide-react';
 import { QUICK_REACTIONS, type ChatMessage } from '../types/chat';
+import '../styles/starred.css';
 
 interface ContextMenuProps {
   x: number;
@@ -8,6 +9,7 @@ interface ContextMenuProps {
   message: ChatMessage;
   isOwn: boolean;
   isPinned: boolean;
+  isStarred?: boolean;
   onClose: () => void;
   onReact: (emoji: string) => void;
   onReply: () => void;
@@ -15,6 +17,7 @@ interface ContextMenuProps {
   onEdit: () => void;
   onForward: () => void;
   onTogglePin: () => void;
+  onToggleStar?: () => void;
   onDelete: () => void;
 }
 
@@ -24,6 +27,7 @@ export function MessageContextMenu({
   message,
   isOwn,
   isPinned,
+  isStarred = false,
   onClose,
   onReact,
   onReply,
@@ -31,6 +35,7 @@ export function MessageContextMenu({
   onEdit,
   onForward,
   onTogglePin,
+  onToggleStar,
   onDelete,
 }: ContextMenuProps) {
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -45,7 +50,7 @@ export function MessageContextMenu({
 
   // Clamp coordinates cleanly inside viewport
   const menuWidth = 224;
-  const menuHeight = 290;
+  const menuHeight = onToggleStar ? 332 : 290;
   const left = Math.min(x, window.innerWidth - menuWidth - 12);
   const top = Math.min(y, window.innerHeight - menuHeight - 12);
 
@@ -101,6 +106,20 @@ export function MessageContextMenu({
           {isPinned ? <PinOff size={15} /> : <Pin size={15} />}
           <span>{isPinned ? '取消置顶' : '置顶'}</span>
         </button>
+
+        {onToggleStar && (
+          <button
+            type="button"
+            className={`nc-ctx-item${isStarred ? ' starred' : ''}`}
+            onClick={() => {
+              onToggleStar();
+              onClose();
+            }}
+          >
+            {isStarred ? <StarOff size={15} /> : <Star size={15} />}
+            <span>{isStarred ? '取消收藏' : '收藏'}</span>
+          </button>
+        )}
 
         {isOwn && (
           <button type="button" className="nc-ctx-item danger" onClick={() => { onDelete(); onClose(); }}>
