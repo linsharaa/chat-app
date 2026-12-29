@@ -324,6 +324,41 @@ function touchPresence(user) {
   broadcastToUsers(Object.keys(store.users), { type: 'user', user: publicUser(user) });
 }
 
+const DEFAULT_CORS_ORIGINS = new Set([
+  'capacitor://localhost',
+  'ionic://localhost',
+  'http://localhost',
+  'https://localhost',
+  'http://127.0.0.1',
+  'https://127.0.0.1',
+]);
+
+function allowedCorsOrigin(origin) {
+  if (!origin) return '';
+  if (DEFAULT_CORS_ORIGINS.has(origin)) return origin;
+  const extra = String(process.env.CHAT_CORS_ORIGINS || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+  if (extra.includes(origin) || extra.includes('*')) return origin;
+  try {
+    const url = new URL(origin);
+    if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') return origin;
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+function applyCors(req, res) {
+  const origin = allowedCorsOrigin(req.headers.origin);
+  if (!origin) return;
+  res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Vary', 'Origin');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+}
+
 function json(res, status, body) {
   const data = JSON.stringify(body);
   res.writeHead(status, {
@@ -1124,6 +1159,13 @@ function sendFile(res, filePath, cacheControl) {
 const server = http.createServer(async (req, res) => {
   const reqUrl = new URL(req.url || '/', `http://localhost:${port}`);
   const pathname = decodeURIComponent(reqUrl.pathname);
+  applyCors(req, res);
+
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
 
   if (pathname.startsWith('/api/')) {
     try {

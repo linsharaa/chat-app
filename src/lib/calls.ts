@@ -1,3 +1,4 @@
+import { websocketUrl } from './origin';
 import { readSession } from './session';
 
 export type CallPhase = 'idle' | 'outgoing' | 'incoming' | 'connecting' | 'active' | 'ended';
@@ -177,8 +178,7 @@ export async function getCallMedia(video: boolean): Promise<MediaStream> {
 }
 
 function wsUrl(token: string): string {
-  const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
-  return `${proto}://${window.location.host}/ws?token=${encodeURIComponent(token)}`;
+  return websocketUrl(token);
 }
 
 function clearSocketTimers(): void {

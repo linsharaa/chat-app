@@ -35,3 +35,29 @@ npm start
 ```
 
 默认端口 `8080`。会话数据写在 `data/` 目录。
+
+## iOS / App Store
+
+界面已按 iPhone 安全区、主屏幕、键盘和 16px 输入框处理。上架时用 Capacitor 包一层原生壳：
+
+```bash
+npm install
+npm run build
+npx cap add ios
+npx cap sync ios
+npx cap open ios
+```
+
+如果原生壳加载的是打包后的本地页面，而不是线上站点，构建前设置后端地址：
+
+```bash
+VITE_API_ORIGIN=https://your-chat-host.example npm run build
+```
+
+也可以让壳直接打开已部署的 HTTPS 站点：
+
+```bash
+CAPACITOR_SERVER_URL=https://your-chat-host.example npx cap sync ios
+```
+
+Xcode 里需要配置签名、Bundle ID `app.liaotian.chat`，并确认相机、麦克风、相册权限说明。App Store 图标使用 `public/icon-1024.png`。

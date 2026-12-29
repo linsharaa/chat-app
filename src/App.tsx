@@ -188,11 +188,11 @@ export default function App() {
     document.documentElement.classList.toggle('dark', isDark);
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', isDark ? '#000000' : '#ffffff');
+      themeMeta.setAttribute('content', isDark ? '#070b14' : '#eef3fb');
     }
     const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
     if (statusMeta) {
-      statusMeta.setAttribute('content', isDark ? 'black-translucent' : 'default');
+      statusMeta.setAttribute('content', 'black-translucent');
     }
   }, [theme]);
 

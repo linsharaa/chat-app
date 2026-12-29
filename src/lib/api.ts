@@ -1,3 +1,4 @@
+import { resolveApiPath } from './origin';
 import { authHeaders, type ChatSession } from './session';
 
 export class ApiError extends Error {
@@ -13,7 +14,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     ...authHeaders(),
     ...(init.headers || {}),
   };
-  const res = await fetch(path, { ...init, headers });
+  const res = await fetch(resolveApiPath(path), { ...init, headers });
   const data = (await res.json().catch(() => ({}))) as { error?: string } & T;
   if (!res.ok) {
     throw new ApiError(data.error || `请求失败 (${res.status})`, res.status);

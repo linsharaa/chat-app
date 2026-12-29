@@ -1,4 +1,5 @@
 import { api } from './api';
+import { websocketUrl } from './origin';
 import {
   hydrateBootstrap,
   hydrateConversation,
@@ -38,8 +39,7 @@ export function connectRealtime(handlers: RealtimeHandlers): () => void {
     if (closed) return;
     const session = readSession();
     if (!session) return;
-    const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
-    socket = new WebSocket(`${proto}://${window.location.host}/ws?token=${encodeURIComponent(session.token)}`);
+    socket = new WebSocket(websocketUrl(session.token));
 
     socket.onopen = () => {
       retry = 0;

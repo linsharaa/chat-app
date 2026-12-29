@@ -540,6 +540,19 @@ export function Composer({
               </span>
               投票
             </button>
+            <button
+              type="button"
+              className="nc-plus-item"
+              onClick={() => {
+                setSilentMode((s) => !s);
+                closePanel();
+              }}
+            >
+              <span className="nc-plus-icon">
+                <BellOff size={22} />
+              </span>
+              {silentMode ? '取消静音' : '静音发送'}
+            </button>
           </div>
         </div>
       )}

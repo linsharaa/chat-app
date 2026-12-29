@@ -1634,7 +1634,7 @@
 
 @media (max-width: 820px) {
   .nc-composer-row textarea {
-    min-width: 72px;
+    min-width: 0;
   }
 }
 

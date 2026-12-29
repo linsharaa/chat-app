@@ -5,3 +5,9 @@ data/
 .env.*
 *.log
 .DS_Store
+ios/App/Pods/
+ios/App/App/public/
+ios/App/build/
+ios/DerivedData/
+*.xcuserstate
+xcuserdata/
