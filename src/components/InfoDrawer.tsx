@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { BellOff, Copy, Link2, Megaphone, Pin, Shield, Timer, UserPlus, X } from 'lucide-react';
 import { Avatar } from './Avatar';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassCard } from '@/components/liquid-glass/glass-card';
 import { GlassSelect } from '@/components/liquid-glass/glass-select';
 import { Switch } from '@/components/liquid-glass/controls/Switch';
 import { api } from '../lib/api';
@@ -262,8 +263,14 @@ export function InfoDrawer({
   return (
     <aside className="nc-drawer">
       <div className="nc-topbar">
-        <span style={{ fontWeight: 600, fontSize: 15 }}>信息</span>
-        <GlassButton size="sm" className="w-8 !px-0" onClick={onClose} aria-label="关闭">
+        <span className="nc-drawer-title">信息</span>
+        <GlassButton
+          size="lg"
+          surface="liquid"
+          className="w-12 !px-0"
+          onClick={onClose}
+          aria-label="关闭"
+        >
           <X />
         </GlassButton>
       </div>
@@ -277,29 +284,21 @@ export function InfoDrawer({
             size={76}
             variant={conv.type === 'saved' ? 'saved' : groupLike ? 'group' : 'user'}
           />
-          <div style={{ fontSize: 17, fontWeight: 600, marginTop: 4 }}>{title}</div>
+          <div className="nc-drawer-profile-name">{title}</div>
           {peer && (
             <button
               type="button"
+              className="nc-copy-handle"
               onClick={() => {
                 navigator.clipboard.writeText(`@${peer.handle}`);
                 onNotify(`已复制 @${peer.handle}`);
-              }}
-              style={{
-                border: 'none',
-                background: 'transparent',
-                color: 'var(--accent)',
-                fontSize: 13.5,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
               }}
             >
               <span>@{peer.handle}</span>
               <Copy size={13} />
             </button>
           )}
-          <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
+          <div className="nc-drawer-profile-meta">
             {conv.type === 'saved'
               ? '仅自己可见'
               : conv.type === 'group'
@@ -310,14 +309,14 @@ export function InfoDrawer({
           </div>
         </div>
 
-        <div className="nc-section-card">
+        <GlassCard surface="liquid" className="nc-section-card">
           <div className="nc-row-between">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <span className="nc-drawer-row-label">
               <Pin size={15} /> 置顶
             </span>
             <Switch
               label=""
-              size="md"
+              size="lg"
               theme={theme}
               color={theme === 'dark' ? '#2f95ff' : '#007aff'}
               checked={!!myConvState?.isPinned}
@@ -325,22 +324,23 @@ export function InfoDrawer({
             />
           </div>
           <div className="nc-row-between">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <span className="nc-drawer-row-label">
               <BellOff size={15} /> 静音
             </span>
             <Switch
               label=""
-              size="md"
+              size="lg"
               theme={theme}
               color={theme === 'dark' ? '#2f95ff' : '#007aff'}
               checked={!!myConvState?.isMuted}
               onChange={() => onToggleMute()}
             />
           </div>
-          <div style={{ paddingTop: 4 }}>
+          <div className="nc-drawer-select">
             <GlassSelect
+              surface="liquid"
               label={
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <span className="nc-drawer-row-label">
                   <Timer size={14} /> 阅后即焚
                 </span>
               }
@@ -357,10 +357,10 @@ export function InfoDrawer({
               className="w-full"
             />
           </div>
-        </div>
+        </GlassCard>
 
         {groupLike && (
-          <div className="nc-section-card nc-announce-card">
+          <GlassCard surface="liquid" className="nc-section-card nc-announce-card">
             <div className="nc-announce-head">
               <span className="nc-announce-label">
                 <Megaphone size={14} /> {conv.type === 'channel' ? '频道公告' : '群公告'}
@@ -393,7 +393,8 @@ export function InfoDrawer({
                   <span>{announcementDraft.trim().length}/500</span>
                   <div className="nc-announce-actions">
                     <GlassButton
-                      size="sm"
+                      size="lg"
+                      surface="liquid"
                       disabled={savingAnnouncement}
                       onClick={() => {
                         setEditingAnnouncement(false);
@@ -403,7 +404,8 @@ export function InfoDrawer({
                       取消
                     </GlassButton>
                     <GlassButton
-                      size="sm"
+                      size="lg"
+                      surface="liquid"
                       material="tinted"
                       className="bg-[#007aff] text-white dark:bg-[#2f95ff]"
                       disabled={savingAnnouncement}
@@ -419,15 +421,16 @@ export function InfoDrawer({
             ) : (
               <div className="nc-announce-empty">暂无公告</div>
             )}
-          </div>
+          </GlassCard>
         )}
 
         {groupLike && (
-          <div className="nc-section-card">
+          <GlassCard surface="liquid" className="nc-section-card">
             <div className="nc-row-between">
               <span className="nc-section-title">邀请链接</span>
               <GlassButton
-                size="sm"
+                size="lg"
+                surface="liquid"
                 icon={<Link2 />}
                 iconPosition="start"
                 disabled={creatingInvite}
@@ -440,7 +443,13 @@ export function InfoDrawer({
               <>
                 <div className="nc-invite-url">{inviteUrl}</div>
                 <div className="nc-invite-actions">
-                  <GlassButton size="sm" icon={<Copy />} iconPosition="start" onClick={handleCopyInvite}>
+                  <GlassButton
+                    size="lg"
+                    surface="liquid"
+                    icon={<Copy />}
+                    iconPosition="start"
+                    onClick={handleCopyInvite}
+                  >
                     复制链接
                   </GlassButton>
                 </div>
@@ -448,20 +457,21 @@ export function InfoDrawer({
             ) : (
               <div className="nc-announce-empty">生成后可复制给好友加入</div>
             )}
-          </div>
+          </GlassCard>
         )}
 
         {adminError && <div className="nc-group-error">{adminError}</div>}
 
         {groupLike && (
-          <div className="nc-section-card">
+          <GlassCard surface="liquid" className="nc-section-card">
             <div className="nc-row-between">
               <span className="nc-section-title">
                 {conv.type === 'channel' ? '订阅者' : '成员'} ({conv.memberIds.length})
               </span>
               {conv.type === 'group' && nonMembers.length > 0 && (
                 <GlassButton
-                  size="sm"
+                  size="lg"
+                  surface="liquid"
                   icon={<UserPlus />}
                   iconPosition="start"
                   onClick={() => setAddingMember((s) => !s)}
@@ -472,7 +482,7 @@ export function InfoDrawer({
             </div>
 
             {conv.type === 'group' && addingMember && nonMembers.length > 0 && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingBottom: 8, borderBottom: '1px solid var(--border)' }}>
+              <div className="nc-add-member-list">
                 {nonMembers.map((u) => (
                   <button
                     key={u.uid}
@@ -485,15 +495,13 @@ export function InfoDrawer({
                   >
                     <Avatar name={u.displayName} photoURL={u.photoURL} seed={u.uid} size={28} />
                     <span>{u.displayName}</span>
-                    <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 'auto' }}>
-                      @{u.handle}
-                    </span>
+                    <span className="nc-add-member-handle">@{u.handle}</span>
                   </button>
                 ))}
               </div>
             )}
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="nc-member-list">
               {sortedMemberIds.map((uid) => {
                 const u = usersById[uid];
                 const role = resolveRole(uid, conv, membersMap);
@@ -519,7 +527,8 @@ export function InfoDrawer({
                       <div className="nc-member-actions">
                         {role === 'admin' ? (
                           <GlassButton
-                            size="sm"
+                            size="lg"
+                            surface="liquid"
                             disabled={roleBusyUid === uid}
                             onClick={() => handleSetRole(uid, 'member')}
                           >
@@ -527,7 +536,8 @@ export function InfoDrawer({
                           </GlassButton>
                         ) : (
                           <GlassButton
-                            size="sm"
+                            size="lg"
+                            surface="liquid"
                             icon={<Shield />}
                             iconPosition="start"
                             disabled={roleBusyUid === uid}
@@ -542,13 +552,13 @@ export function InfoDrawer({
                 );
               })}
             </div>
-          </div>
+          </GlassCard>
         )}
 
-        <div className="nc-section-card">
+        <GlassCard surface="liquid" className="nc-section-card">
           <div className="nc-section-title">图片 ({imageThumbs.length})</div>
           {imageThumbs.length === 0 ? (
-            <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>暂无图片</div>
+            <div className="nc-drawer-empty">暂无图片</div>
           ) : (
             <div className="nc-media-grid">
               {imageThumbs.map((img) => (
@@ -563,7 +573,7 @@ export function InfoDrawer({
               ))}
             </div>
           )}
-        </div>
+        </GlassCard>
       </div>
     </aside>
   );

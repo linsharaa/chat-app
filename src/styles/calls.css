@@ -5,6 +5,11 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  padding:
+    env(safe-area-inset-top, 0px)
+    env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
   background:
     radial-gradient(at 20% 10%, rgba(34, 139, 230, 0.28) 0, transparent 46%),
     radial-gradient(at 80% 90%, rgba(15, 23, 42, 0.55) 0, transparent 50%),
@@ -29,8 +34,8 @@
 
 .nc-call-local-video {
   position: absolute;
-  top: calc(18px + env(safe-area-inset-top));
-  right: 16px;
+  top: calc(18px + env(safe-area-inset-top, 0px));
+  right: max(16px, env(safe-area-inset-right, 0px));
   width: min(28vw, 132px);
   height: min(40vw, 188px);
   object-fit: cover;
@@ -62,12 +67,23 @@
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
 }
 
-.nc-call-top {
+.nc-call-top,
+.nc-call-top[data-glass-host] {
   position: relative;
   z-index: 3;
-  padding: calc(28px + env(safe-area-inset-top)) 24px 0;
+  margin: 16px 16px 0;
+  padding: 16px 20px;
   text-align: center;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+  background: transparent;
+  color: #ffffff;
+}
+
+.nc-call-top[data-glass-tone='light'] {
+  color: #0b1220;
+}
+
+.nc-call-top[data-glass-tone='light'] .nc-call-status {
+  color: rgba(11, 18, 32, 0.72);
 }
 
 .nc-call-peer {
@@ -78,7 +94,7 @@
 
 .nc-call-status {
   margin-top: 8px;
-  font-size: 15px;
+  font-size: 16px;
   color: rgba(255, 255, 255, 0.82);
 }
 
@@ -86,46 +102,30 @@
   color: #fecaca;
 }
 
-.nc-call-controls {
+.nc-call-controls,
+.nc-call-controls[data-glass-host] {
   position: relative;
   z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 22px;
-  padding: 0 20px calc(36px + env(safe-area-inset-bottom));
+  margin: 0 16px 16px;
+  padding: 14px 18px;
+  background: transparent;
 }
 
 .nc-call-btn {
   width: 64px;
   height: 64px;
-  border: 0;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(16px);
-  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .nc-call-btn:disabled {
-  opacity: 0.6;
   cursor: default;
-}
-
-.nc-call-btn.is-off {
-  background: rgba(255, 255, 255, 0.92);
-  color: #111827;
-}
-
-.nc-call-btn.accept {
-  background: #22c55e;
-}
-
-.nc-call-btn.decline {
-  background: #ef4444;
 }
 
 .nc-call-btn:active {

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { Mic, MicOff, Phone, PhoneOff, Video, VideoOff } from 'lucide-react';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassCard } from '@/components/liquid-glass/glass-card';
 import {
   acceptIncomingCall,
   ensureCallSocket,
@@ -152,53 +154,78 @@ export function CallOverlay(props: {
         />
       )}
 
-      <div className="nc-call-top">
+      <GlassCard surface="liquid" className="nc-call-top rounded-[28px]">
         <div className="nc-call-peer">{displayName}</div>
         <div className={`nc-call-status${snap.error ? ' is-error' : ''}`}>{statusText(snap, elapsed)}</div>
-      </div>
+      </GlassCard>
 
-      <div className="nc-call-controls">
+      <GlassCard surface="liquid" className="nc-call-controls rounded-[32px]">
         {incomingRinging ? (
           <>
-            <button type="button" className="nc-call-btn decline" onClick={onReject} aria-label="拒绝">
-              <PhoneOff size={26} />
-            </button>
-            <button
-              type="button"
-              className="nc-call-btn accept"
+            <GlassButton
+              size="xl"
+              surface="liquid"
+              material="tinted"
+              pull={false}
+              className="nc-call-btn decline w-16 !px-0 bg-[#ef4444] text-white"
+              onClick={onReject}
+              aria-label="拒绝"
+            >
+              <PhoneOff />
+            </GlassButton>
+            <GlassButton
+              size="xl"
+              surface="liquid"
+              material="tinted"
+              pull={false}
+              className="nc-call-btn accept w-16 !px-0 bg-[#22c55e] text-white"
               onClick={onAccept}
               disabled={busy}
               aria-label="接听"
             >
-              {snap.video ? <Video size={26} /> : <Phone size={26} />}
-            </button>
+              {snap.video ? <Video /> : <Phone />}
+            </GlassButton>
           </>
         ) : (
           <>
-            <button
-              type="button"
-              className={`nc-call-btn${snap.muted ? ' is-off' : ''}`}
+            <GlassButton
+              size="xl"
+              surface="liquid"
+              material={snap.muted ? 'tinted' : 'clear'}
+              pull={false}
+              className={`nc-call-btn w-16 !px-0${snap.muted ? ' is-off bg-white text-[#111827]' : ' text-white'}`}
               onClick={() => setCallMuted(!snap.muted)}
               aria-label={snap.muted ? '取消静音' : '静音'}
             >
-              {snap.muted ? <MicOff size={22} /> : <Mic size={22} />}
-            </button>
+              {snap.muted ? <MicOff /> : <Mic />}
+            </GlassButton>
             {snap.video && (
-              <button
-                type="button"
-                className={`nc-call-btn${snap.cameraOff ? ' is-off' : ''}`}
+              <GlassButton
+                size="xl"
+                surface="liquid"
+                material={snap.cameraOff ? 'tinted' : 'clear'}
+                pull={false}
+                className={`nc-call-btn w-16 !px-0${snap.cameraOff ? ' is-off bg-white text-[#111827]' : ' text-white'}`}
                 onClick={() => setCallCameraOff(!snap.cameraOff)}
                 aria-label={snap.cameraOff ? '打开摄像头' : '关闭摄像头'}
               >
-                {snap.cameraOff ? <VideoOff size={22} /> : <Video size={22} />}
-              </button>
+                {snap.cameraOff ? <VideoOff /> : <Video />}
+              </GlassButton>
             )}
-            <button type="button" className="nc-call-btn decline" onClick={onHangup} aria-label="挂断">
-              <PhoneOff size={26} />
-            </button>
+            <GlassButton
+              size="xl"
+              surface="liquid"
+              material="tinted"
+              pull={false}
+              className="nc-call-btn decline w-16 !px-0 bg-[#ef4444] text-white"
+              onClick={onHangup}
+              aria-label="挂断"
+            >
+              <PhoneOff />
+            </GlassButton>
           </>
         )}
-      </div>
+      </GlassCard>
     </div>
   );
 }
