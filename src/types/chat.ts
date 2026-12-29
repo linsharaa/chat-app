@@ -1,4 +1,6 @@
-import type { Timestamp } from 'firebase/firestore';
+import type { ChatTimestamp } from '../lib/timestamp';
+
+export type Timestamp = ChatTimestamp;
 
 export type DisappearingTtl = 0 | 60 | 86400 | 604800;
 

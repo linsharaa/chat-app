@@ -400,7 +400,7 @@ export function Sidebar({
                 className="mt-2 w-full bg-[#007aff] text-white dark:bg-[#2f95ff]"
                 onClick={onSignIn}
               >
-                使用 Google 登录
+                进入聊天
               </GlassButton>
             </div>
           </div>
