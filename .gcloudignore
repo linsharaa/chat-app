@@ -14,3 +14,7 @@ coverage/
 .bashrc
 .bash_logout
 .profile
+ios/
+data/
+scripts/
+bun.lock

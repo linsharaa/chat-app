@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { Mic, MicOff, Phone, PhoneOff, Video, VideoOff } from 'lucide-react';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassCard } from '@/components/liquid-glass/glass-card';
 import {
   acceptIncomingCall,
   ensureCallSocket,
@@ -154,78 +152,88 @@ export function CallOverlay(props: {
         />
       )}
 
-      <GlassCard surface="liquid" className="nc-call-top rounded-[28px]">
+      <div className="nc-call-top">
         <div className="nc-call-peer">{displayName}</div>
         <div className={`nc-call-status${snap.error ? ' is-error' : ''}`}>{statusText(snap, elapsed)}</div>
-      </GlassCard>
+      </div>
 
-      <GlassCard surface="liquid" className="nc-call-controls rounded-[32px]">
+      <div className="nc-call-controls">
         {incomingRinging ? (
           <>
-            <GlassButton
-              size="xl"
-              surface="liquid"
-              material="tinted"
-              pull={false}
-              className="nc-call-btn decline w-16 !px-0 bg-[#ef4444] text-white"
+            <button
+              type="button"
+              className="nc-call-btn decline"
+              style={{ width: 64, height: 64, borderRadius: '50%', border: 0, background: '#ef4444', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
               onClick={onReject}
               aria-label="拒绝"
             >
-              <PhoneOff />
-            </GlassButton>
-            <GlassButton
-              size="xl"
-              surface="liquid"
-              material="tinted"
-              pull={false}
-              className="nc-call-btn accept w-16 !px-0 bg-[#22c55e] text-white"
+              <PhoneOff size={24} />
+            </button>
+            <button
+              type="button"
+              className="nc-call-btn accept"
+              style={{ width: 64, height: 64, borderRadius: '50%', border: 0, background: '#22c55e', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
               onClick={onAccept}
               disabled={busy}
               aria-label="接听"
             >
-              {snap.video ? <Video /> : <Phone />}
-            </GlassButton>
+              {snap.video ? <Video size={24} /> : <Phone size={24} />}
+            </button>
           </>
         ) : (
           <>
-            <GlassButton
-              size="xl"
-              surface="liquid"
-              material={snap.muted ? 'tinted' : 'clear'}
-              pull={false}
-              className={`nc-call-btn w-16 !px-0${snap.muted ? ' is-off bg-white text-[#111827]' : ' text-white'}`}
+            <button
+              type="button"
+              className={`nc-call-btn${snap.muted ? ' is-off' : ''}`}
+              style={{
+                width: 58,
+                height: 58,
+                borderRadius: '50%',
+                border: 0,
+                background: snap.muted ? '#ffffff' : 'rgba(255,255,255,0.16)',
+                color: snap.muted ? '#14161a' : '#ffffff',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
               onClick={() => setCallMuted(!snap.muted)}
               aria-label={snap.muted ? '取消静音' : '静音'}
             >
-              {snap.muted ? <MicOff /> : <Mic />}
-            </GlassButton>
+              {snap.muted ? <MicOff size={22} /> : <Mic size={22} />}
+            </button>
             {snap.video && (
-              <GlassButton
-                size="xl"
-                surface="liquid"
-                material={snap.cameraOff ? 'tinted' : 'clear'}
-                pull={false}
-                className={`nc-call-btn w-16 !px-0${snap.cameraOff ? ' is-off bg-white text-[#111827]' : ' text-white'}`}
+              <button
+                type="button"
+                className={`nc-call-btn${snap.cameraOff ? ' is-off' : ''}`}
+                style={{
+                  width: 58,
+                  height: 58,
+                  borderRadius: '50%',
+                  border: 0,
+                  background: snap.cameraOff ? '#ffffff' : 'rgba(255,255,255,0.16)',
+                  color: snap.cameraOff ? '#14161a' : '#ffffff',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
                 onClick={() => setCallCameraOff(!snap.cameraOff)}
                 aria-label={snap.cameraOff ? '打开摄像头' : '关闭摄像头'}
               >
-                {snap.cameraOff ? <VideoOff /> : <Video />}
-              </GlassButton>
+                {snap.cameraOff ? <VideoOff size={22} /> : <Video size={22} />}
+              </button>
             )}
-            <GlassButton
-              size="xl"
-              surface="liquid"
-              material="tinted"
-              pull={false}
-              className="nc-call-btn decline w-16 !px-0 bg-[#ef4444] text-white"
+            <button
+              type="button"
+              className="nc-call-btn decline"
+              style={{ width: 64, height: 64, borderRadius: '50%', border: 0, background: '#ef4444', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
               onClick={onHangup}
               aria-label="挂断"
             >
-              <PhoneOff />
-            </GlassButton>
+              <PhoneOff size={24} />
+            </button>
           </>
         )}
-      </GlassCard>
+      </div>
     </div>
   );
 }

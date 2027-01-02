@@ -1,8 +1,7 @@
-import React, { type JSX } from 'react';
+import type { JSX } from 'react';
 import { Info, Phone, Search, Video } from 'lucide-react';
-import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
+import { IconButton } from './ui';
 import type { Conversation } from '../types/chat';
-import '../styles/header.css';
 
 function memberCountLabel(convType: Conversation['type'], memberCount?: number): string | null {
   if (convType !== 'group' && convType !== 'channel') return null;
@@ -38,56 +37,50 @@ export function ChatHeaderActions(props: {
   const membersLabel = memberCountLabel(convType, memberCount);
 
   return (
-    <div className="nc-header-actions nc-chat-header-actions">
+    <div className="nc-header-actions">
       {membersLabel && (
-        <span className="nc-chat-header-members" title={membersLabel}>
+        <span style={{ fontSize: 12, color: 'var(--text-muted)', marginRight: 6 }} title={membersLabel}>
           {membersLabel}
         </span>
       )}
 
-      {showCalls && (
-        <GlassButtonGroup size="lg" surface="liquid" aria-label="通话">
-          <GlassButtonGroupItem
-            aria-label="语音通话"
-            title="语音通话"
-            className="px-0 nc-chat-header-action"
-            disabled={!onVoiceCall}
-            onClick={() => onVoiceCall?.()}
-          >
-            <Phone />
-          </GlassButtonGroupItem>
-          <GlassButtonGroupItem
-            aria-label="视频通话"
-            title="视频通话"
-            className="px-0 nc-chat-header-action"
-            disabled={!onVideoCall}
-            onClick={() => onVideoCall?.()}
-          >
-            <Video />
-          </GlassButtonGroupItem>
-        </GlassButtonGroup>
+      {showCalls && onVoiceCall && (
+        <IconButton
+          aria-label="语音通话"
+          title="语音通话"
+          onClick={onVoiceCall}
+        >
+          <Phone />
+        </IconButton>
+      )}
+      {showCalls && onVideoCall && (
+        <IconButton
+          aria-label="视频通话"
+          title="视频通话"
+          onClick={onVideoCall}
+        >
+          <Video />
+        </IconButton>
       )}
 
-      <GlassButtonGroup size="lg" surface="liquid" aria-label="对话操作">
-        <GlassButtonGroupItem
-          aria-label="搜索"
-          title="搜索"
-          aria-pressed={searchOpen}
-          className={`px-0 nc-chat-header-action${searchOpen ? ' is-active' : ''}`}
-          onClick={onSearch}
-        >
-          <Search />
-        </GlassButtonGroupItem>
-        <GlassButtonGroupItem
-          aria-label="信息"
-          title="信息"
-          aria-pressed={infoOpen}
-          className={`px-0 nc-chat-header-action${infoOpen ? ' is-active' : ''}`}
-          onClick={onInfo}
-        >
-          <Info />
-        </GlassButtonGroupItem>
-      </GlassButtonGroup>
+      <IconButton
+        aria-label="搜索"
+        title="搜索"
+        active={searchOpen}
+        aria-pressed={searchOpen}
+        onClick={onSearch}
+      >
+        <Search />
+      </IconButton>
+      <IconButton
+        aria-label="信息"
+        title="信息"
+        active={infoOpen}
+        aria-pressed={infoOpen}
+        onClick={onInfo}
+      >
+        <Info />
+      </IconButton>
     </div>
   );
 }

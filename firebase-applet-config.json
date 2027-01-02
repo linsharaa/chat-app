@@ -1,11 +1,11 @@
 {
-  "apiKey": "AIzaSyDmkuCpMf7RelgAs8fD0seo_6Z8lomsGNE",
-  "appId": "1:715413885642:web:a4f80b6f011309693b9a33",
-  "authDomain": "hybrid-tome-14flp.firebaseapp.com",
-  "messagingSenderId": "715413885642",
-  "projectId": "hybrid-tome-14flp",
-  "projectNumber": "715413885642",
-  "storageBucket": "hybrid-tome-14flp.firebasestorage.app",
+  "apiKey": "AIzaSyBYaA0cAD2LMsttmlkcnwY55VSfg9jR05U",
+  "appId": "1:537469328383:web:b9cf9a5bdf8ce0fd16a5ca",
+  "authDomain": "inlaid-totality-6skhn.firebaseapp.com",
+  "messagingSenderId": "537469328383",
+  "projectId": "inlaid-totality-6skhn",
+  "projectNumber": "537469328383",
+  "storageBucket": "inlaid-totality-6skhn.firebasestorage.app",
   "version": "2",
   "firestoreDatabaseId": "newchat-db"
 }

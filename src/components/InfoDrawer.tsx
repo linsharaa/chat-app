@@ -1,10 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BellOff, Copy, Link2, Megaphone, Pin, Shield, Timer, UserPlus, X } from 'lucide-react';
 import { Avatar } from './Avatar';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassCard } from '@/components/liquid-glass/glass-card';
-import { GlassSelect } from '@/components/liquid-glass/glass-select';
-import { Switch } from '@/components/liquid-glass/controls/Switch';
+import { Button, IconButton, SurfaceCard, ToggleSwitch } from './ui';
 import { api } from '../lib/api';
 import { fetchMediaDataUrl } from '../lib/media';
 import { createInvite, setAnnouncement, setMemberRole } from '../lib/plusApi';
@@ -73,7 +70,6 @@ export function InfoDrawer({
   usersById,
   messages,
   members,
-  theme = 'light',
   onClose,
   onTogglePin,
   onToggleMute,
@@ -261,27 +257,21 @@ export function InfoDrawer({
   };
 
   return (
-    <aside className="nc-drawer">
-      <div className="nc-topbar">
-        <span className="nc-drawer-title">信息</span>
-        <GlassButton
-          size="lg"
-          surface="liquid"
-          className="w-12 !px-0"
-          onClick={onClose}
-          aria-label="关闭"
-        >
+    <aside className="nc-drawer nc-info-drawer">
+      <div className="nc-topbar" style={{ borderBottom: '1px solid var(--border)', padding: '0 12px 0 16px', height: 52 }}>
+        <span className="nc-drawer-title" style={{ fontSize: 15, fontWeight: 600 }}>对话信息</span>
+        <IconButton onClick={onClose} aria-label="关闭">
           <X />
-        </GlassButton>
+        </IconButton>
       </div>
 
-      <div className="nc-drawer-scroll">
+      <div className="nc-drawer-scroll" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div className="nc-drawer-profile">
           <Avatar
             name={title}
             photoURL={peer?.photoURL}
             seed={peerUid || conv.id}
-            size={76}
+            size={68}
             variant={conv.type === 'saved' ? 'saved' : groupLike ? 'group' : 'user'}
           />
           <div className="nc-drawer-profile-name">{title}</div>
@@ -309,58 +299,37 @@ export function InfoDrawer({
           </div>
         </div>
 
-        <GlassCard surface="liquid" className="nc-section-card">
-          <div className="nc-row-between">
-            <span className="nc-drawer-row-label">
-              <Pin size={15} /> 置顶
+        <SurfaceCard className="nc-section-card" padding="sm">
+          <ToggleSwitch
+            label="置顶对话"
+            checked={!!myConvState?.isPinned}
+            onChange={() => onTogglePin()}
+          />
+          <ToggleSwitch
+            label="静音通知"
+            checked={!!myConvState?.isMuted}
+            onChange={() => onToggleMute()}
+          />
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8, marginTop: 4, borderTop: '0.5px solid var(--separator)' }}>
+            <span className="nc-drawer-row-label" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14 }}>
+              <Timer size={14} /> 阅后即焚
             </span>
-            <Switch
-              label=""
-              size="lg"
-              theme={theme}
-              color={theme === 'dark' ? '#2f95ff' : '#007aff'}
-              checked={!!myConvState?.isPinned}
-              onChange={() => onTogglePin()}
-            />
-          </div>
-          <div className="nc-row-between">
-            <span className="nc-drawer-row-label">
-              <BellOff size={15} /> 静音
-            </span>
-            <Switch
-              label=""
-              size="lg"
-              theme={theme}
-              color={theme === 'dark' ? '#2f95ff' : '#007aff'}
-              checked={!!myConvState?.isMuted}
-              onChange={() => onToggleMute()}
-            />
-          </div>
-          <div className="nc-drawer-select">
-            <GlassSelect
-              surface="liquid"
-              label={
-                <span className="nc-drawer-row-label">
-                  <Timer size={14} /> 阅后即焚
-                </span>
-              }
+            <select
+              className="nc-native-select"
+              aria-label="阅后即焚"
               value={String(conv.disappearingTtlSeconds)}
-              onValueChange={(val) => {
-                if (val !== null) onChangeDisappearing(Number(val) as DisappearingTtl);
-              }}
-              options={[
-                { value: '0', label: '关闭' },
-                { value: '60', label: '1 分钟' },
-                { value: '86400', label: '24 小时' },
-                { value: '604800', label: '7 天' },
-              ]}
-              className="w-full"
-            />
+              onChange={(e) => onChangeDisappearing(Number(e.target.value) as DisappearingTtl)}
+            >
+              <option value="0">关闭</option>
+              <option value="60">1 分钟</option>
+              <option value="86400">24 小时</option>
+              <option value="604800">7 天</option>
+            </select>
           </div>
-        </GlassCard>
+        </SurfaceCard>
 
         {groupLike && (
-          <GlassCard surface="liquid" className="nc-section-card nc-announce-card">
+          <SurfaceCard className="nc-section-card nc-announce-card" padding="md">
             <div className="nc-announce-head">
               <span className="nc-announce-label">
                 <Megaphone size={14} /> {conv.type === 'channel' ? '频道公告' : '群公告'}
@@ -391,10 +360,10 @@ export function InfoDrawer({
                 />
                 <div className="nc-announce-meta">
                   <span>{announcementDraft.trim().length}/500</span>
-                  <div className="nc-announce-actions">
-                    <GlassButton
-                      size="lg"
-                      surface="liquid"
+                  <div className="nc-announce-actions" style={{ display: 'flex', gap: 6 }}>
+                    <Button
+                      size="sm"
+                      variant="secondary"
                       disabled={savingAnnouncement}
                       onClick={() => {
                         setEditingAnnouncement(false);
@@ -402,17 +371,15 @@ export function InfoDrawer({
                       }}
                     >
                       取消
-                    </GlassButton>
-                    <GlassButton
-                      size="lg"
-                      surface="liquid"
-                      material="tinted"
-                      className="bg-[#007aff] text-white dark:bg-[#2f95ff]"
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="primary"
                       disabled={savingAnnouncement}
                       onClick={handleSaveAnnouncement}
                     >
-                      {savingAnnouncement ? '保存中...' : '发布'}
-                    </GlassButton>
+                      {savingAnnouncement ? '保存中…' : '发布'}
+                    </Button>
                   </div>
                 </div>
               </>
@@ -421,63 +388,60 @@ export function InfoDrawer({
             ) : (
               <div className="nc-announce-empty">暂无公告</div>
             )}
-          </GlassCard>
+          </SurfaceCard>
         )}
 
         {groupLike && (
-          <GlassCard surface="liquid" className="nc-section-card">
+          <SurfaceCard className="nc-section-card" padding="md">
             <div className="nc-row-between">
               <span className="nc-section-title">邀请链接</span>
-              <GlassButton
-                size="lg"
-                surface="liquid"
+              <Button
+                size="sm"
+                variant="secondary"
                 icon={<Link2 />}
-                iconPosition="start"
                 disabled={creatingInvite}
                 onClick={handleCreateInvite}
               >
-                {creatingInvite ? '生成中...' : inviteUrl ? '重新生成' : '生成'}
-              </GlassButton>
+                {creatingInvite ? '生成中…' : inviteUrl ? '重新生成' : '生成'}
+              </Button>
             </div>
             {inviteUrl ? (
               <>
                 <div className="nc-invite-url">{inviteUrl}</div>
                 <div className="nc-invite-actions">
-                  <GlassButton
-                    size="lg"
-                    surface="liquid"
+                  <Button
+                    size="sm"
+                    variant="secondary"
                     icon={<Copy />}
-                    iconPosition="start"
                     onClick={handleCopyInvite}
                   >
                     复制链接
-                  </GlassButton>
+                  </Button>
                 </div>
               </>
             ) : (
               <div className="nc-announce-empty">生成后可复制给好友加入</div>
             )}
-          </GlassCard>
+          </SurfaceCard>
         )}
 
         {adminError && <div className="nc-group-error">{adminError}</div>}
 
         {groupLike && (
-          <GlassCard surface="liquid" className="nc-section-card">
+          <SurfaceCard className="nc-section-card" padding="md">
             <div className="nc-row-between">
               <span className="nc-section-title">
                 {conv.type === 'channel' ? '订阅者' : '成员'} ({conv.memberIds.length})
               </span>
               {conv.type === 'group' && nonMembers.length > 0 && (
-                <GlassButton
-                  size="lg"
-                  surface="liquid"
+                <Button
+                  size="sm"
+                  variant="secondary"
                   icon={<UserPlus />}
-                  iconPosition="start"
                   onClick={() => setAddingMember((s) => !s)}
                 >
                   添加
-                </GlassButton>
+                </Button>
               )}
             </div>
 
@@ -526,25 +490,24 @@ export function InfoDrawer({
                     {canManage && (
                       <div className="nc-member-actions">
                         {role === 'admin' ? (
-                          <GlassButton
-                            size="lg"
-                            surface="liquid"
+                          <Button
+                            size="sm"
+                            variant="ghost"
                             disabled={roleBusyUid === uid}
                             onClick={() => handleSetRole(uid, 'member')}
                           >
                             取消管理
-                          </GlassButton>
+                          </Button>
                         ) : (
-                          <GlassButton
-                            size="lg"
-                            surface="liquid"
+                          <Button
+                            size="sm"
+                            variant="secondary"
                             icon={<Shield />}
-                            iconPosition="start"
                             disabled={roleBusyUid === uid}
                             onClick={() => handleSetRole(uid, 'admin')}
                           >
                             设为管理
-                          </GlassButton>
+                          </Button>
                         )}
                       </div>
                     )}
@@ -552,11 +515,11 @@ export function InfoDrawer({
                 );
               })}
             </div>
-          </GlassCard>
+          </SurfaceCard>
         )}
 
-        <GlassCard surface="liquid" className="nc-section-card">
-          <div className="nc-section-title">图片 ({imageThumbs.length})</div>
+        <SurfaceCard className="nc-section-card" padding="md">
+          <div className="nc-section-title" style={{ marginBottom: 8 }}>图片 ({imageThumbs.length})</div>
           {imageThumbs.length === 0 ? (
             <div className="nc-drawer-empty">暂无图片</div>
           ) : (
@@ -573,7 +536,7 @@ export function InfoDrawer({
               ))}
             </div>
           )}
-        </GlassCard>
+        </SurfaceCard>
       </div>
     </aside>
   );

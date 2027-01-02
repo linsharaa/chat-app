@@ -1,9 +1,8 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import type { JSX } from 'react';
 import { ArrowLeft, Star } from 'lucide-react';
 import { formatSidebarTime } from '../lib/utils';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassCard } from '@/components/liquid-glass/glass-card';
+import { IconButton, SurfaceCard } from './ui';
 import type { Conversation, StarredMessage, UserProfile } from '../types/chat';
 import '../styles/starred.css';
 
@@ -45,42 +44,31 @@ export function StarredPane(props: {
     <section className="nc-starred-pane" aria-label="收藏消息">
       <header className="nc-starred-header">
         {onClose && (
-          <GlassButton
-            type="button"
-            size="lg"
-            surface="liquid"
-            className="nc-starred-back w-12 !px-0"
-            onClick={onClose}
-            aria-label="返回"
-          >
+          <IconButton className="nc-starred-back" onClick={onClose} aria-label="返回">
             <ArrowLeft />
-          </GlassButton>
+          </IconButton>
         )}
-        <span className="nc-starred-header-icon" aria-hidden="true">
-          <Star size={16} fill="currentColor" />
-        </span>
         <h2 className="nc-starred-title">收藏</h2>
         <span className="nc-starred-count">{items.length}</span>
       </header>
 
       <div className="nc-starred-list nc-pane-scroll">
         {items.length === 0 ? (
-          <GlassCard surface="liquid" className="nc-starred-empty rounded-[24px]">
+          <SurfaceCard className="nc-starred-empty" padding="lg">
             <span className="nc-starred-empty-icon" aria-hidden="true">
-              <Star size={26} />
+              <Star size={24} />
             </span>
             <p>暂无收藏消息</p>
             <span>在消息上长按或右键，选择「收藏」</span>
-          </GlassCard>
+          </SurfaceCard>
         ) : (
           items.map((star) => {
             const title = conversationTitle(convById.get(star.conversationId), currentUid, usersById);
             const preview = star.preview?.trim() || '消息';
             return (
-              <GlassCard
+              <SurfaceCard
                 key={`${star.conversationId}:${star.messageId}`}
-                surface="liquid"
-                className="nc-starred-row rounded-[20px]"
+                className="nc-starred-row"
                 role="button"
                 tabIndex={0}
                 onClick={() => onOpen(star.conversationId, star.messageId)}
@@ -101,7 +89,7 @@ export function StarredPane(props: {
                   </span>
                   <span className="nc-starred-preview">{preview}</span>
                 </span>
-              </GlassCard>
+              </SurfaceCard>
             );
           })
         )}

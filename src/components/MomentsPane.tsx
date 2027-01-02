@@ -12,8 +12,7 @@ import {
 } from 'react';
 import { ImagePlus, Send, X } from 'lucide-react';
 import { Avatar } from './Avatar';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassCard } from '@/components/liquid-glass/glass-card';
+import { Button, IconButton, SurfaceCard } from './ui';
 import { postStatus, viewStatus } from '../lib/plusApi';
 import { prepareFileAttachment, type PreparedMedia } from '../lib/media';
 import type { StatusItem, UserProfile } from '../types/chat';
@@ -351,13 +350,13 @@ export function MomentsPane({
     <section className="mm-pane" aria-label="动态">
       <header className="mm-header">
         <h2 className="mm-title">动态</h2>
-        <p className="mm-subtitle">好友动态会保留 24 小时</p>
+        <p className="mm-subtitle">好友动态保留 24 小时</p>
       </header>
 
-      <form className="mm-composer-shell" onSubmit={onSubmit}>
-        <GlassCard surface="liquid" className="mm-composer rounded-[24px]">
+      <form className="mm-composer-shell" onSubmit={onSubmit} style={{ margin: '12px 14px 10px' }}>
+        <SurfaceCard className="mm-composer" padding="sm">
           <div className="mm-composer-top">
-            <Avatar name={myName} photoURL={me?.photoURL} seed={currentUid} size={40} />
+            <Avatar name={myName} photoURL={me?.photoURL} seed={currentUid} size={38} />
             <textarea
               ref={textareaRef}
               className="mm-composer-input"
@@ -375,16 +374,14 @@ export function MomentsPane({
           {pendingImage && (
             <div className="mm-composer-preview">
               <img src={pendingImage.dataUrl} alt="待发布图片" />
-              <GlassButton
-                type="button"
-                size="lg"
-                surface="liquid"
-                className="mm-preview-remove w-12 !px-0"
+              <IconButton
+                size="sm"
+                className="mm-preview-remove"
                 onClick={() => setPendingImage(null)}
                 aria-label="移除图片"
               >
                 <X />
-              </GlassButton>
+              </IconButton>
             </div>
           )}
 
@@ -396,38 +393,30 @@ export function MomentsPane({
               hidden
               onChange={(e) => void onPickFile(e)}
             />
-            <GlassButton
-              type="button"
-              size="lg"
-              surface="liquid"
-              className="mm-attach-btn"
+            <Button
+              size="sm"
+              variant="secondary"
               icon={<ImagePlus />}
-              iconPosition="start"
               onClick={() => fileInputRef.current?.click()}
               disabled={posting || attaching}
               title="添加图片"
-              aria-label="添加图片"
             >
               {attaching ? '处理中' : '图片'}
-            </GlassButton>
-            <span className="mm-char-count">
+            </Button>
+            <span className="mm-char-count" style={{ flex: 1, textAlign: 'right', fontSize: 12, color: 'var(--text-muted)' }}>
               {draft.trim().length}/{TEXT_MAX}
             </span>
-            <GlassButton
+            <Button
               type="submit"
-              size="lg"
-              surface="liquid"
-              material="tinted"
-              className="mm-post-btn bg-[#07c160] text-white"
+              size="sm"
+              variant="primary"
               icon={<Send />}
-              iconPosition="start"
               disabled={!canPost}
-              aria-label="发布动态"
             >
               {posting ? '发布中' : '发布'}
-            </GlassButton>
+            </Button>
           </div>
-        </GlassCard>
+        </SurfaceCard>
       </form>
 
       {groups.length > 0 && (
@@ -442,7 +431,7 @@ export function MomentsPane({
             role="listitem"
           >
             <span className="mm-ring-avatar">
-              <Avatar name={myName} photoURL={me?.photoURL} seed={currentUid} size={52} />
+              <Avatar name={myName} photoURL={me?.photoURL} seed={currentUid} size={48} />
               {!myGroup && <span className="mm-ring-plus">+</span>}
             </span>
             <span className="mm-ring-name">{myGroup ? '我的动态' : '发动态'}</span>
@@ -461,7 +450,7 @@ export function MomentsPane({
                   role="listitem"
                 >
                   <span className="mm-ring-avatar">
-                    <Avatar name={name} photoURL={user?.photoURL} seed={group.uid} size={52} />
+                    <Avatar name={name} photoURL={user?.photoURL} seed={group.uid} size={48} />
                   </span>
                   <span className="mm-ring-name">{name}</span>
                 </button>
@@ -470,12 +459,12 @@ export function MomentsPane({
         </div>
       )}
 
-      <div className="mm-feed">
+      <div className="mm-feed" style={{ padding: '0 14px 20px' }}>
         {liveStatuses.length === 0 ? (
-          <GlassCard surface="liquid" className="mm-empty rounded-[24px]">
+          <SurfaceCard className="mm-empty" padding="lg">
             <div className="mm-empty-title">还没有动态</div>
             <p className="mm-empty-copy">发布一条动态，或等好友分享近况。内容会在 24 小时后自动消失。</p>
-          </GlassCard>
+          </SurfaceCard>
         ) : (
           liveStatuses.map((item) => {
             const name = authorName(item.uid, usersById, currentUid);
@@ -484,10 +473,10 @@ export function MomentsPane({
             const group = groups.find((entry) => entry.uid === item.uid);
             const indexInGroup = group ? group.items.findIndex((entry) => entry.id === item.id) : 0;
             return (
-              <GlassCard
+              <SurfaceCard
                 key={item.id}
-                surface="liquid"
-                className={`mm-card rounded-[22px] ${seen ? 'seen' : 'unseen'}`}
+                padding="md"
+                className={`mm-card ${seen ? 'seen' : 'unseen'}`}
                 onClick={() => openGroup(item.uid, Math.max(0, indexInGroup))}
               >
                 <button
@@ -500,7 +489,7 @@ export function MomentsPane({
                   aria-label={`查看 ${name} 的动态`}
                 >
                   <span className={`mm-ring-avatar compact ${seen ? 'seen' : 'unseen'}`}>
-                    <Avatar name={name} photoURL={user?.photoURL} seed={item.uid} size={42} />
+                    <Avatar name={name} photoURL={user?.photoURL} seed={item.uid} size={40} />
                   </span>
                 </button>
                 <div className="mm-card-body">
@@ -524,7 +513,7 @@ export function MomentsPane({
                     </div>
                   )}
                 </div>
-              </GlassCard>
+              </SurfaceCard>
             );
           })
         )}
@@ -558,16 +547,14 @@ export function MomentsPane({
                 {formatStatusTime(viewerItem.createdAt)} · {remainingLabel(viewerItem.expiresAt, now)}
               </div>
             </div>
-            <GlassButton
-              type="button"
-              size="lg"
-              surface="liquid"
-              className="mm-viewer-close w-12 !px-0"
+            <IconButton
+              className="mm-viewer-close"
               onClick={closeViewer}
               aria-label="关闭"
+              style={{ color: '#fff' }}
             >
               <X />
-            </GlassButton>
+            </IconButton>
           </div>
           <div className="mm-viewer-stage">
             <button

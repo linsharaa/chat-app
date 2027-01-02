@@ -38,10 +38,8 @@ import { clearSession, readSession, writeSession, type ChatSession } from './lib
 import { nativeBackendMissing } from './lib/origin';
 import { syncIosStatusBar } from './lib/ios';
 import { Avatar } from './components/Avatar';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassCard } from '@/components/liquid-glass/glass-card';
-import { GlassInput } from '@/components/liquid-glass/glass-input';
-import { Sidebar, type NavTab } from './components/Sidebar';
+import { IconButton, TextInput } from './components/ui';
+import { BottomTabBar, Sidebar, type NavTab } from './components/Sidebar';
 import { MessageBubble } from './components/MessageBubble';
 import { MessageContextMenu } from './components/MessageContextMenu';
 import { Composer } from './components/Composer';
@@ -192,7 +190,7 @@ export default function App() {
     document.documentElement.classList.toggle('dark', isDark);
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', isDark ? '#070b14' : '#eef3fb');
+      themeMeta.setAttribute('content', isDark ? '#14161a' : '#ffffff');
     }
     const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
     if (statusMeta) {
@@ -884,16 +882,10 @@ export default function App() {
 
   return (
     <div
-      className={`nc-shell nc-lg-stage ${activeConvId ? 'chat-open' : ''} ${
+      className={`nc-shell ${activeConvId ? 'chat-open' : ''} ${
         navTab === 'moments' || navTab === 'contacts' || starredOpen ? 'aux-open' : ''
       }`}
     >
-      <div className="nc-lg-orbs" aria-hidden="true">
-        <span className="nc-lg-orb nc-lg-orb-1" />
-        <span className="nc-lg-orb nc-lg-orb-2" />
-        <span className="nc-lg-orb nc-lg-orb-3" />
-      </div>
-      <div className="nc-lg-grid" aria-hidden="true" />
       <Sidebar
         currentUser={profile}
         authLoading={authLoading}
@@ -1001,12 +993,6 @@ export default function App() {
 
       <main className="nc-stage-wrap">
         <section className="nc-stage">
-          <div className="nc-stage-ambient" aria-hidden="true">
-            <span className="nc-stage-orb nc-stage-orb-1" />
-            <span className="nc-stage-orb nc-stage-orb-2" />
-            <span className="nc-stage-orb nc-stage-orb-3" />
-          </div>
-
           {!isOnline && (
             <div className="nc-offline-banner" role="status">
               已离线
@@ -1054,30 +1040,20 @@ export default function App() {
             />
           ) : !activeConv ? (
             <div className="nc-welcome-center">
-              <GlassCard
-                surface="hybrid"
-                className="rounded-full px-6 py-2.5 text-sm font-medium"
-              >
-                选择对话
-              </GlassCard>
-              <button type="button" className="nc-join-submit" style={{ marginTop: 12 }} onClick={() => setStarredOpen(true)}>
-                查看收藏
-              </button>
+              <span>选择一个对话开始聊天</span>
             </div>
           ) : (
             <>
               <div className="nc-stage-top">
                 <header className="nc-chat-header">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1 }}>
-                    <GlassButton
-                      size="md"
-                      surface="hybrid"
-                      className="w-10 !px-0 nc-mobile-back"
+                    <IconButton
+                      className="nc-mobile-back"
                       onClick={() => setActiveConvId(null)}
                       aria-label="返回"
                     >
                       <ArrowLeft />
-                    </GlassButton>
+                    </IconButton>
 
                     <div className="nc-chat-peer" onClick={() => setInfoOpen((o) => !o)}>
                       <Avatar
@@ -1160,16 +1136,15 @@ export default function App() {
 
                 {inChatSearchOpen && (
                   <div className="nc-inchat-search">
-                    <GlassInput
+                    <TextInput
                       autoFocus
                       size="sm"
                       type="text"
                       value={inChatQuery}
                       onValueChange={(next) => setInChatQuery(next)}
                       start={<Search />}
-                      placeholder="搜索"
+                      placeholder="搜索聊天记录"
                       clearLabel="清除"
-                      className="min-w-0 flex-1 !w-auto"
                     />
                     {inChatQuery && (
                       <span style={{ fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
@@ -1183,9 +1158,8 @@ export default function App() {
                         条匹配
                       </span>
                     )}
-                    <GlassButton
+                    <IconButton
                       size="sm"
-                      className="w-8 !px-0"
                       onClick={() => {
                         setInChatSearchOpen(false);
                         setInChatQuery('');
@@ -1193,7 +1167,7 @@ export default function App() {
                       aria-label="关闭搜索"
                     >
                       <X />
-                    </GlassButton>
+                    </IconButton>
                   </div>
                 )}
 
@@ -1202,7 +1176,7 @@ export default function App() {
                     className="nc-pinned-bar"
                     onClick={() => jumpToMessage(activeConv.pinnedMessageId!)}
                   >
-                    <div className="nc-pinned-bar-left">
+                    <div className="nc-pinned-bar-left" style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ minWidth: 0 }}>
                         <div className="nc-pinned-label">
                           <Pin size={11} style={{ marginRight: 4, verticalAlign: '-1px' }} />
@@ -1211,9 +1185,8 @@ export default function App() {
                         <div className="nc-pinned-text">{activeConv.pinnedMessagePreview}</div>
                       </div>
                     </div>
-                    <GlassButton
+                    <IconButton
                       size="sm"
-                      className="w-8 !px-0"
                       onClick={(e) => {
                         e.stopPropagation();
                         togglePinMessage(activeConv.id, null);
@@ -1222,7 +1195,7 @@ export default function App() {
                       aria-label="取消置顶"
                     >
                       <X />
-                    </GlassButton>
+                    </IconButton>
                   </div>
                 )}
               </div>
@@ -1322,14 +1295,14 @@ export default function App() {
               </div>
 
               {showScrollDown && (
-                <GlassButton
-                  size="md"
-                  className="!absolute right-4 bottom-[86px] z-10 w-10 !px-0"
+                <button
+                  type="button"
+                  className="nc-scroll-down-btn"
                   onClick={() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })}
                   aria-label="滚动到最新消息"
                 >
-                  <ArrowDown />
-                </GlassButton>
+                  <ArrowDown size={18} />
+                </button>
               )}
 
               <Composer
@@ -1391,6 +1364,21 @@ export default function App() {
           />
         )}
       </main>
+
+      <BottomTabBar
+        className="nc-mobile-nav-wrap"
+        navTab={navTab}
+        totalUnreadCount={conversations.reduce((sum, conv) => {
+          const m = myMembers[conv.id];
+          const st = myConvStates[conv.id];
+          const readSeq = Math.max(m?.lastReadSeq || 0, st?.privateReadSeq || 0);
+          return sum + Math.max(0, (conv.messageSeq || 0) - readSeq);
+        }, 0)}
+        onChangeNavTab={(tab) => {
+          setStarredOpen(false);
+          setNavTab(tab);
+        }}
+      />
 
       {contextMenu && authUser && activeConv && (
         <MessageContextMenu

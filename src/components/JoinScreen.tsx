@@ -1,8 +1,5 @@
 import React, { useState } from 'react';
-import { Moon, Sun } from 'lucide-react';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassCard } from '@/components/liquid-glass/glass-card';
-import { GlassInput } from '@/components/liquid-glass/glass-input';
+import { Button, TextInput } from './ui';
 import { PrivacyPolicy } from './PrivacyPolicy';
 
 interface JoinScreenProps {
@@ -26,36 +23,16 @@ export function JoinScreen({ theme, busy, error, onToggleTheme, onJoin }: JoinSc
   };
 
   return (
-    <div className="nc-join-screen nc-lg-stage">
-      <div className="nc-lg-orbs" aria-hidden="true">
-        <span className="nc-lg-orb nc-lg-orb-1" />
-        <span className="nc-lg-orb nc-lg-orb-2" />
-        <span className="nc-lg-orb nc-lg-orb-3" />
-      </div>
-      <div className="nc-lg-grid" aria-hidden="true" />
-
-      <div className="nc-join-theme-glass">
-        <GlassButton
-          size="md"
-          surface="liquid"
-          onClick={onToggleTheme}
-          aria-label="切换主题"
-          title={theme === 'dark' ? '浅色' : '深色'}
-          className="w-10 !px-0"
-        >
-          {theme === 'dark' ? <Sun /> : <Moon />}
-        </GlassButton>
-      </div>
-
-      <GlassCard surface="liquid" className="nc-join-card relative z-10 flex flex-col items-center gap-4 text-center">
-        <img src="/icon.svg" alt="" width={72} height={72} className="nc-join-logo" />
+    <div className="nc-join-screen">
+      <div className="nc-join-card">
+        <img src="/icon.svg" alt="" width={56} height={56} className="nc-join-logo" />
         <h1>聊天</h1>
-        <p>输入昵称即可进入，马上和朋友实时对话。</p>
+        <p className="nc-join-sub">输入昵称即可开始对话</p>
 
         <form className="nc-join-fields" onSubmit={submit}>
           <label className="nc-join-field">
             <span>昵称</span>
-            <GlassInput
+            <TextInput
               size="lg"
               value={displayName}
               onValueChange={setDisplayName}
@@ -63,13 +40,13 @@ export function JoinScreen({ theme, busy, error, onToggleTheme, onJoin }: JoinSc
               maxLength={60}
               autoComplete="nickname"
               clearLabel="清除昵称"
-              className="w-full"
+              autoFocus
             />
           </label>
 
           <label className="nc-join-field">
             <span>用户名（可选）</span>
-            <GlassInput
+            <TextInput
               size="lg"
               value={handle}
               onValueChange={setHandle}
@@ -77,7 +54,6 @@ export function JoinScreen({ theme, busy, error, onToggleTheme, onJoin }: JoinSc
               maxLength={24}
               autoComplete="username"
               clearLabel="清除用户名"
-              className="w-full"
             />
           </label>
 
@@ -87,20 +63,28 @@ export function JoinScreen({ theme, busy, error, onToggleTheme, onJoin }: JoinSc
             </div>
           )}
 
-          <GlassButton
+          <Button
             type="submit"
+            variant="primary"
             size="lg"
-            material="tinted"
-            className="w-full bg-[#0a66e8] text-white"
+            className="w-full"
             disabled={busy || !displayName.trim()}
           >
             {busy ? '正在进入…' : '进入聊天'}
-          </GlassButton>
+          </Button>
         </form>
-        <button type="button" className="nc-privacy-link" onClick={() => setPrivacyOpen(true)}>
-          隐私政策
-        </button>
-      </GlassCard>
+
+        <div className="nc-join-footer">
+          <button type="button" className="nc-join-text-link" onClick={() => setPrivacyOpen(true)}>
+            隐私政策
+          </button>
+          <span aria-hidden="true" style={{ color: 'var(--border)', fontSize: 12 }}>·</span>
+          <button type="button" className="nc-join-text-link" onClick={onToggleTheme}>
+            {theme === 'dark' ? '浅色模式' : '深色模式'}
+          </button>
+        </div>
+      </div>
+
       {privacyOpen && <PrivacyPolicy onClose={() => setPrivacyOpen(false)} />}
     </div>
   );

@@ -9,24 +9,15 @@
     "start": "node server.js",
     "smoke": "node scripts/smoke-chat.mjs",
     "lint:rules": "eslint firestore.rules",
-    "ios:sync": "npm run build && npx cap sync ios",
-    "ios:open": "npx cap open ios"
+    "ios:open": "open ios/App/App.xcodeproj"
   },
   "dependencies": {
-    "@capacitor/core": "^9.2.1",
-    "@capacitor/ios": "^9.2.1",
-    "@capacitor/keyboard": "^9.0.0",
-    "@capacitor/status-bar": "^9.0.4",
-    "@ui-sdk/core": "0.1.0-beta.13",
-    "@ui-sdk/react": "0.1.0-beta.13",
-    "firebase": "^11.4.0",
     "lucide-react": "^0.475.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "ws": "^8.23.4"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.2.1",
     "@firebase/eslint-plugin-security-rules": "0.0.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",

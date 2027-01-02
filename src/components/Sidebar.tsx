@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Archive,
   ArchiveRestore,
@@ -13,25 +13,17 @@ import {
   LogIn,
   LogOut,
   MessageCircle,
-  Moon,
   Pin,
   Plus,
   Search,
   Star,
-  Sun,
   User,
   UserPlus,
   Users,
-  X,
 } from 'lucide-react';
 import { Avatar } from './Avatar';
 import { PrivacyPolicy } from './PrivacyPolicy';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassCard } from '@/components/liquid-glass/glass-card';
-import { GlassInput } from '@/components/liquid-glass/glass-input';
-import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
-import { GlassTabBar, GlassTabBarPanel } from '@/components/liquid-glass/glass-tab-bar';
-import { Switch } from '@/components/liquid-glass/controls/Switch';
+import { Button, IconButton, SegmentedTabs, SurfaceCard, TextInput, ToggleSwitch } from './ui';
 import { formatLastSeen, formatSidebarTime, tsToDate } from '../lib/utils';
 import type {
   Conversation,
@@ -43,6 +35,69 @@ import type {
 import '../styles/chatlist.css';
 
 export type NavTab = 'contacts' | 'chats' | 'moments' | 'settings';
+
+export function BottomTabBar({
+  navTab,
+  totalUnreadCount,
+  onChangeNavTab,
+  className = '',
+}: {
+  navTab: NavTab;
+  totalUnreadCount: number;
+  onChangeNavTab: (tab: NavTab) => void;
+  className?: string;
+}) {
+  const items: { value: NavTab; label: string; icon: React.ReactNode }[] = [
+    {
+      value: 'chats',
+      label: '聊天',
+      icon: (
+        <>
+          <MessageCircle size={20} strokeWidth={navTab === 'chats' ? 2.1 : 1.75} fill={navTab === 'chats' ? 'currentColor' : 'none'} />
+          {totalUnreadCount > 0 && (
+            <span className="nc-tab-badge">{totalUnreadCount > 99 ? '99+' : totalUnreadCount}</span>
+          )}
+        </>
+      ),
+    },
+    {
+      value: 'contacts',
+      label: '通讯录',
+      icon: <Users size={20} strokeWidth={navTab === 'contacts' ? 2.1 : 1.75} />,
+    },
+    {
+      value: 'moments',
+      label: '动态',
+      icon: <Compass size={20} strokeWidth={navTab === 'moments' ? 2.1 : 1.75} />,
+    },
+    {
+      value: 'settings',
+      label: '我',
+      icon: <User size={20} strokeWidth={navTab === 'settings' ? 2.1 : 1.75} />,
+    },
+  ];
+
+  return (
+    <nav className={`nc-nav-bar-wrap ${className}`.trim()} aria-label="主导航" role="tablist">
+      {items.map((item) => {
+        const active = navTab === item.value;
+        return (
+          <button
+            key={item.value}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            className={`nc-tab-item${active ? ' is-active' : ''}`}
+            onClick={() => onChangeNavTab(item.value)}
+          >
+            <span className="nc-tab-icon">{item.icon}</span>
+            <span>{item.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
 
 interface SidebarProps {
   currentUser: UserProfile | null;
@@ -232,7 +287,6 @@ export function Sidebar({
 
   const totalUnreadChats = conversations.filter((c) => getUnread(c) > 0).length;
   const totalUnreadCount = conversations.reduce((sum, c) => sum + getUnread(c), 0);
-  const hasRealPeers = conversations.some((c) => c.type !== 'saved');
 
   const filteredConvs = conversations
     .filter((conv) => {
@@ -283,7 +337,7 @@ export function Sidebar({
     });
 
   const headerTitle =
-    navTab === 'contacts' ? '联系人' : navTab === 'settings' ? '设置' : '聊天';
+    navTab === 'contacts' ? '通讯录' : navTab === 'settings' ? '我' : navTab === 'moments' ? '动态' : '聊天';
 
   const handleSaveProfile = async () => {
     if (!currentUser) return;
@@ -308,91 +362,78 @@ export function Sidebar({
   return (
     <aside className="nc-sidebar">
       <header className="nc-sidebar-header">
-        <div className="nc-sidebar-head-left">
-          <GlassButton
-            size="lg"
-            surface="liquid"
-            onClick={onToggleTheme}
-            title={theme === 'dark' ? '浅色' : '深色'}
-            aria-label="切换主题"
-            className="w-12 !px-0"
-          >
-            {theme === 'dark' ? <Sun /> : <Moon />}
-          </GlassButton>
-        </div>
-
         <h2 className="nc-sidebar-title">{headerTitle}</h2>
 
         <div className="nc-sidebar-head-right">
+          {currentUser && navTab === 'chats' && onOpenStarred && (
+            <IconButton
+              size="sm"
+              onClick={onOpenStarred}
+              title={starredCount > 0 ? `收藏 (${starredCount})` : '收藏'}
+              aria-label="收藏消息"
+            >
+              <Star />
+            </IconButton>
+          )}
+          {currentUser && navTab !== 'settings' && (
+            <IconButton
+              size="sm"
+              onClick={onOpenCommandSearch}
+              title="全局搜索 (⌘K)"
+              aria-label="全局搜索"
+            >
+              <Search />
+            </IconButton>
+          )}
           {navTab === 'contacts' && (
-            <GlassButton
-              size="lg"
-              surface="liquid"
+            <IconButton
+              size="sm"
               onClick={() => setContactSort((s) => (s === 'lastSeen' ? 'name' : 'lastSeen'))}
               title={contactSort === 'lastSeen' ? '按姓名排序' : '按上线时间排序'}
               aria-label="切换排序"
-              className="w-12 !px-0"
             >
               <ListFilter />
-            </GlassButton>
+            </IconButton>
           )}
-
           {navTab !== 'settings' && (
-            <GlassButton
-              size="lg"
-              surface="liquid"
-              material="tinted"
+            <IconButton
+              size="sm"
               onClick={() => (currentUser ? onOpenNewChat() : onSignIn())}
               title="新对话"
               aria-label="新对话"
-              className="w-12 !px-0 bg-[#007aff] text-white dark:bg-[#2f95ff]"
             >
-              <Plus strokeWidth={2.3} />
-            </GlassButton>
+              <Plus />
+            </IconButton>
           )}
         </div>
       </header>
 
       {navTab !== 'settings' && (
         <div className="nc-search-wrap">
-          <GlassInput
-            size="lg"
-            surface="liquid"
-            type="text"
+          <TextInput
+            size="sm"
             value={searchText}
-            onValueChange={(next) => onChangeSearch(next)}
+            onValueChange={onChangeSearch}
             start={<Search />}
             placeholder="搜索"
             clearLabel="清除搜索"
             aria-label="搜索"
-            className="w-full"
           />
         </div>
       )}
 
       {currentUser && navTab === 'chats' && (
         <div className="nc-filter-wrap nc-chatlist-filters">
-          <GlassTabs<FilterTab>
+          <SegmentedTabs<FilterTab>
             aria-label="筛选对话"
-            surface="liquid"
-            size="lg"
-            className="nc-chatlist-tabs"
+            variant="pills"
             value={filter}
             onValueChange={onChangeFilter}
             options={[
               { value: 'all', label: '全部' },
               {
                 value: 'unread',
-                label: (
-                  <span className="inline-flex items-center gap-1">
-                    <span>未读</span>
-                    {totalUnreadChats > 0 && (
-                      <span className="nc-chatlist-count">
-                        {totalUnreadChats > 99 ? '99+' : totalUnreadChats}
-                      </span>
-                    )}
-                  </span>
-                ),
+                label: totalUnreadChats > 0 ? `未读 ${totalUnreadChats > 99 ? '99+' : totalUnreadChats}` : '未读',
               },
               { value: 'groups', label: '群聊' },
               { value: 'channels', label: '频道' },
@@ -405,51 +446,27 @@ export function Sidebar({
 
       <div className="nc-pane-scroll">
         {!currentUser && !authLoading && initError && (
-          <div style={{ padding: '16px 12px' }}>
-            <GlassCard
-              surface="liquid"
-              className="nc-settings-group relative isolate flex flex-col items-center text-center"
-              style={{ padding: '24px 18px', gap: 10 }}
-            >
-              <div style={{ fontSize: 15.5, fontWeight: 600 }}>连接超时</div>
-              <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-                {initError}
-              </div>
+          <div style={{ padding: 14 }}>
+            <SurfaceCard padding="lg" style={{ display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'center' }}>
+              <div style={{ fontSize: 15, fontWeight: 600 }}>连接超时</div>
+              <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>{initError}</div>
               {onRetryInit && (
-                <GlassButton
-                  size="lg"
-                  surface="liquid"
-                  material="tinted"
-                  className="mt-1 w-full bg-[#007aff] text-white dark:bg-[#2f95ff]"
-                  onClick={onRetryInit}
-                >
+                <Button variant="primary" size="md" className="w-full" onClick={onRetryInit}>
                   重试
-                </GlassButton>
+                </Button>
               )}
-            </GlassCard>
+            </SurfaceCard>
           </div>
         )}
 
         {!currentUser && !authLoading && !initError && (
-          <div style={{ padding: '12px 8px' }}>
-            <GlassCard
-              surface="liquid"
-              className="nc-settings-group relative isolate flex flex-col items-center text-center"
-              style={{ padding: '24px 18px' }}
-            >
-              <img src="/icon.svg" alt="" width={62} height={62} style={{ borderRadius: '50%' }} />
-              <GlassButton
-                size="lg"
-                surface="liquid"
-                material="tinted"
-                icon={<LogIn />}
-                iconPosition="start"
-                className="mt-2 w-full bg-[#007aff] text-white dark:bg-[#2f95ff]"
-                onClick={onSignIn}
-              >
+          <div style={{ padding: 14 }}>
+            <SurfaceCard padding="lg" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+              <img src="/icon.svg" alt="" width={52} height={52} style={{ borderRadius: 12 }} />
+              <Button variant="primary" size="md" icon={<LogIn />} className="w-full" onClick={onSignIn}>
                 进入聊天
-              </GlassButton>
-            </GlassCard>
+              </Button>
+            </SurfaceCard>
           </div>
         )}
 
@@ -459,19 +476,19 @@ export function Sidebar({
           </div>
         )}
 
-        {/* === CONTACTS === */}
+        {/* === CONTACTS (desktop sidebar fallback) === */}
         {currentUser && navTab === 'contacts' && (
           <div>
             <button type="button" className="nc-action-row" onClick={copyInviteLink}>
               <span className="nc-action-icon">
-                <UserPlus size={19} />
+                <UserPlus size={18} />
               </span>
               <span>邀请朋友</span>
             </button>
 
             <button type="button" className="nc-action-row" onClick={onOpenNewChat}>
               <span className="nc-action-icon">
-                <Users size={19} />
+                <Users size={18} />
               </span>
               <span>发起群聊</span>
             </button>
@@ -479,14 +496,7 @@ export function Sidebar({
             <div className="nc-list-section-label">联系人</div>
 
             {contactsList.length === 0 ? (
-              <div
-                style={{
-                  padding: '28px 20px',
-                  textAlign: 'center',
-                  fontSize: 13.5,
-                  color: 'var(--text-muted)',
-                }}
-              >
+              <div style={{ padding: '28px 20px', textAlign: 'center', fontSize: 13, color: 'var(--text-muted)' }}>
                 {searchText ? '无结果' : '暂无联系人'}
               </div>
             ) : (
@@ -500,13 +510,7 @@ export function Sidebar({
                     className="nc-row"
                     onClick={() => onStartDirect(u.uid)}
                   >
-                    <Avatar
-                      name={u.displayName}
-                      photoURL={u.photoURL}
-                      seed={u.uid}
-                      size={44}
-                      online={isOnline}
-                    />
+                    <Avatar name={u.displayName} photoURL={u.photoURL} seed={u.uid} size={40} online={isOnline} />
                     <div className="nc-row-body">
                       <div className="nc-row-top">
                         <div className="nc-row-title">{u.displayName}</div>
@@ -524,18 +528,10 @@ export function Sidebar({
         )}
 
         {/* === CHATS === */}
-        {currentUser && navTab === 'chats' && (
+        {currentUser && (navTab === 'chats' || navTab === 'moments') && (
           <div>
-            {onOpenStarred && (
-              <button type="button" className="nc-action-row" onClick={onOpenStarred}>
-                <span className="nc-action-icon">
-                  <Star size={19} />
-                </span>
-                <span>收藏{starredCount > 0 ? ` · ${starredCount}` : ''}</span>
-              </button>
-            )}
             {filteredConvs.length === 0 ? (
-              <div style={{ padding: '36px 20px', textAlign: 'center', fontSize: 13.5, color: 'var(--text-muted)' }}>
+              <div style={{ padding: '40px 20px', textAlign: 'center', fontSize: 13, color: 'var(--text-muted)' }}>
                 {searchText || filter !== 'all' ? '无结果' : '暂无对话'}
               </div>
             ) : (
@@ -577,7 +573,7 @@ export function Sidebar({
                       name={disp.title}
                       photoURL={disp.photoURL}
                       seed={disp.seed}
-                      size={54}
+                      size={46}
                       variant={disp.variant}
                       online={disp.online}
                     />
@@ -588,11 +584,7 @@ export function Sidebar({
                           <span>{disp.title}</span>
                           {disp.tag && <span className="nc-row-tag">{disp.tag}</span>}
                           {st?.isMuted && (
-                            <BellOff
-                              size={12}
-                              style={{ opacity: 0.5, flexShrink: 0 }}
-                              aria-label="已静音"
-                            />
+                            <BellOff size={12} style={{ opacity: 0.45, flexShrink: 0 }} aria-label="已静音" />
                           )}
                         </div>
                         <span className="nc-row-meta">
@@ -610,23 +602,19 @@ export function Sidebar({
                       <div className="nc-row-bottom">
                         <div className={`nc-row-preview ${isTyping ? 'typing' : ''}`}>
                           {isTyping ? (
-                            <span>正在输入</span>
+                            <span>正在输入…</span>
                           ) : draft ? (
                             <>
                               <span className="nc-draft-tag">草稿：</span>
-                              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                {draft}
-                              </span>
+                              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{draft}</span>
                             </>
                           ) : (
-                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              {previewText}
-                            </span>
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{previewText}</span>
                           )}
                         </div>
 
                         <div className="nc-row-badges">
-                          {st?.isPinned && unread === 0 && <Pin size={13} aria-label="已置顶" />}
+                          {st?.isPinned && unread === 0 && <Pin size={12} aria-label="已置顶" />}
                           {unread > 0 && (
                             <span className={`nc-unread-badge ${st?.isMuted ? 'muted' : ''}`}>
                               {unread > 99 ? '99+' : unread}
@@ -642,326 +630,160 @@ export function Sidebar({
           </div>
         )}
 
-        {/* === SETTINGS === */}
+        {/* === SETTINGS (我) === */}
         {currentUser && navTab === 'settings' && (
           <div className="nc-settings-pane">
-            <GlassCard surface="liquid" className="nc-profile-hero relative isolate">
-              <Avatar
-                name={currentUser.displayName}
-                photoURL={currentUser.photoURL}
-                seed={currentUser.uid}
-                size={80}
-              />
-              <div style={{ fontSize: 19, fontWeight: 700, marginTop: 6 }}>
-                {currentUser.displayName}
+            <SurfaceCard className="nc-profile-hero">
+              <Avatar name={currentUser.displayName} photoURL={currentUser.photoURL} seed={currentUser.uid} size={56} />
+              <div className="nc-profile-hero-info">
+                <div className="nc-profile-name">{currentUser.displayName}</div>
+                <button
+                  type="button"
+                  className="nc-profile-handle"
+                  onClick={() => {
+                    navigator.clipboard.writeText(`@${currentUser.handle}`);
+                    onNotify(`已复制 @${currentUser.handle}`);
+                  }}
+                >
+                  <span>@{currentUser.handle}</span>
+                  <Copy size={12} />
+                </button>
               </div>
-              <button
-                type="button"
-                className="nc-profile-handle"
-                onClick={() => {
-                  navigator.clipboard.writeText(`@${currentUser.handle}`);
-                  onNotify(`已复制 @${currentUser.handle}`);
-                }}
-              >
-                <span>@{currentUser.handle}</span>
-                <Copy size={13} />
-              </button>
-            </GlassCard>
+            </SurfaceCard>
 
-            <GlassCard surface="liquid" className="nc-settings-group relative isolate">
-              <button
-                type="button"
-                className="nc-settings-link"
-                onClick={onOpenFileHelper}
-              >
+            <SurfaceCard className="nc-settings-group">
+              <button type="button" className="nc-settings-link" onClick={onOpenFileHelper}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-                  <FolderUp size={18} color="var(--accent)" />
+                  <FolderUp size={17} color="var(--accent)" />
                   <span>文件助手</span>
                 </span>
-                <ChevronRight size={17} color="var(--text-muted)" />
+                <ChevronRight size={16} color="var(--text-muted)" />
               </button>
-              <button
-                type="button"
-                className="nc-settings-link"
-                onClick={copyInviteLink}
-              >
+              <button type="button" className="nc-settings-link" onClick={copyInviteLink}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-                  <UserPlus size={18} color="var(--accent)" />
+                  <UserPlus size={17} color="var(--accent)" />
                   <span>复制邀请链接</span>
                 </span>
-                <ChevronRight size={17} color="var(--text-muted)" />
+                <ChevronRight size={16} color="var(--text-muted)" />
               </button>
-            </GlassCard>
+            </SurfaceCard>
 
-            <GlassCard surface="liquid" className="nc-settings-group relative isolate">
+            <SurfaceCard className="nc-settings-form-group">
               <div className="nc-field">
                 <label>昵称</label>
-                <GlassInput
-                  size="lg"
-                  surface="liquid"
-                  type="text"
-                  value={editName}
-                  onValueChange={setEditName}
-                  clearable={false}
-                  maxLength={60}
-                  className="w-full"
-                />
+                <TextInput size="md" value={editName} onValueChange={setEditName} clearable={false} maxLength={60} />
               </div>
               <div className="nc-field">
                 <label>用户名</label>
-                <GlassInput
-                  size="lg"
-                  surface="liquid"
-                  type="text"
-                  value={editHandle}
-                  onValueChange={setEditHandle}
-                  clearable={false}
-                  maxLength={24}
-                  className="w-full"
-                />
+                <TextInput size="md" value={editHandle} onValueChange={setEditHandle} clearable={false} maxLength={24} />
               </div>
               <div className="nc-field">
                 <label>简介</label>
-                <GlassInput
-                  size="lg"
-                  surface="liquid"
-                  type="text"
-                  value={editBio}
-                  onValueChange={setEditBio}
-                  clearable={false}
-                  maxLength={160}
-                  placeholder="简介"
-                  className="w-full"
-                />
+                <TextInput size="md" value={editBio} onValueChange={setEditBio} clearable={false} maxLength={160} placeholder="介绍一下自己" />
               </div>
-              {settingsErr && (
-                <div style={{ fontSize: 13, color: 'var(--danger)' }}>{settingsErr}</div>
-              )}
-              <GlassButton
-                size="lg"
-                surface="liquid"
-                material="tinted"
-                className="w-full bg-[#007aff] text-white dark:bg-[#2f95ff]"
-                disabled={savingSettings}
-                onClick={handleSaveProfile}
-              >
-                {savingSettings ? '保存中...' : '保存'}
-              </GlassButton>
-            </GlassCard>
+              {settingsErr && <div style={{ fontSize: 12.5, color: 'var(--danger)' }}>{settingsErr}</div>}
+              <Button variant="primary" size="md" className="w-full" disabled={savingSettings} onClick={handleSaveProfile}>
+                {savingSettings ? '保存中…' : '保存资料'}
+              </Button>
+            </SurfaceCard>
 
-            <GlassCard surface="liquid" className="nc-settings-group relative isolate">
-              <div className="nc-switch-row">
-                <Switch
-                  label="已读回执"
-                  labelSide="left"
-                  size="lg"
-                  theme={theme}
-                  color={theme === 'dark' ? '#2f95ff' : '#007aff'}
-                  checked={editReceipts}
-                  onChange={(next) => {
-                    setEditReceipts(next);
-                    onSaveSettings({
-                      displayName: currentUser.displayName,
-                      handle: currentUser.handle,
-                      bio: currentUser.bio || '',
-                      readReceiptsEnabled: next,
-                      soundEnabled: editSound,
-                      theme,
-                    });
-                  }}
-                />
-              </div>
-
-              <div className="nc-switch-row">
-                <Switch
-                  label="提示音"
-                  labelSide="left"
-                  size="lg"
-                  theme={theme}
-                  color={theme === 'dark' ? '#2f95ff' : '#007aff'}
-                  checked={editSound}
-                  onChange={(next) => {
-                    setEditSound(next);
-                    onSaveSettings({
-                      displayName: currentUser.displayName,
-                      handle: currentUser.handle,
-                      bio: currentUser.bio || '',
-                      readReceiptsEnabled: editReceipts,
-                      soundEnabled: next,
-                      theme,
-                    });
-                  }}
-                />
-              </div>
-
-              <div className="nc-switch-row">
-                <Switch
-                  label="桌面通知"
-                  labelSide="left"
-                  size="lg"
-                  theme={theme}
-                  color={theme === 'dark' ? '#2f95ff' : '#007aff'}
-                  checked={desktopNotify}
-                  onChange={() => onToggleDesktopNotify()}
-                />
-              </div>
-
-              <div className="nc-switch-row">
-                <Switch
-                  label="深色模式"
-                  labelSide="left"
-                  size="lg"
-                  theme={theme}
-                  color={theme === 'dark' ? '#2f95ff' : '#007aff'}
-                  checked={theme === 'dark'}
-                  onChange={() => onToggleTheme()}
-                />
-              </div>
-            </GlassCard>
-
-            <GlassButton
-              size="lg"
-              surface="liquid"
-              className="w-full"
-              onClick={() => setPrivacyOpen(true)}
-            >
-              隐私政策
-            </GlassButton>
-            <GlassButton
-              size="lg"
-              surface="liquid"
-              icon={<LogOut />}
-              iconPosition="start"
-              className="w-full text-[#ff3b30] dark:text-[#ff453a]"
-              onClick={onSignOut}
-            >
-              退出登录
-            </GlassButton>
-            {onDeleteAccount && (
-              <GlassButton
-                size="lg"
-                surface="liquid"
-                className="nc-delete-account w-full text-[#ff3b30] dark:text-[#ff453a]"
-                disabled={deletingAccount}
-                onClick={async () => {
-                  if (!confirmDelete) {
-                    setConfirmDelete(true);
-                    onNotify('再点一次即可删除账号，删除后无法恢复');
-                    return;
-                  }
-                  setDeletingAccount(true);
-                  try {
-                    await onDeleteAccount();
-                  } catch (err) {
-                    setConfirmDelete(false);
-                    onNotify(err instanceof Error ? err.message : '删除账号失败');
-                  } finally {
-                    setDeletingAccount(false);
-                  }
+            <SurfaceCard className="nc-settings-group">
+              <ToggleSwitch
+                label="已读回执"
+                checked={editReceipts}
+                onChange={(next) => {
+                  setEditReceipts(next);
+                  onSaveSettings({
+                    displayName: currentUser.displayName,
+                    handle: currentUser.handle,
+                    bio: currentUser.bio || '',
+                    readReceiptsEnabled: next,
+                    soundEnabled: editSound,
+                    theme,
+                  });
                 }}
+              />
+              <ToggleSwitch
+                label="提示音"
+                checked={editSound}
+                onChange={(next) => {
+                  setEditSound(next);
+                  onSaveSettings({
+                    displayName: currentUser.displayName,
+                    handle: currentUser.handle,
+                    bio: currentUser.bio || '',
+                    readReceiptsEnabled: editReceipts,
+                    soundEnabled: next,
+                    theme,
+                  });
+                }}
+              />
+              <ToggleSwitch
+                label="桌面通知"
+                checked={desktopNotify}
+                onChange={() => onToggleDesktopNotify()}
+              />
+              <ToggleSwitch
+                label="深色模式"
+                checked={theme === 'dark'}
+                onChange={() => onToggleTheme()}
+              />
+            </SurfaceCard>
+
+            <SurfaceCard className="nc-settings-group">
+              <button type="button" className="nc-settings-link" onClick={() => setPrivacyOpen(true)}>
+                <span>隐私政策</span>
+                <ChevronRight size={16} color="var(--text-muted)" />
+              </button>
+              <button
+                type="button"
+                className="nc-settings-link"
+                style={{ color: 'var(--danger)' }}
+                onClick={onSignOut}
               >
-                {deletingAccount ? '正在删除…' : confirmDelete ? '确认删除账号' : '删除账号'}
-              </GlassButton>
-            )}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <LogOut size={16} />
+                  <span>退出登录</span>
+                </span>
+              </button>
+              {onDeleteAccount && (
+                <button
+                  type="button"
+                  className="nc-settings-link"
+                  style={{ color: 'var(--danger)' }}
+                  disabled={deletingAccount}
+                  onClick={async () => {
+                    if (!confirmDelete) {
+                      setConfirmDelete(true);
+                      onNotify('再点一次即可删除账号，删除后无法恢复');
+                      return;
+                    }
+                    setDeletingAccount(true);
+                    try {
+                      await onDeleteAccount();
+                    } catch (err) {
+                      setConfirmDelete(false);
+                      onNotify(err instanceof Error ? err.message : '删除账号失败');
+                    } finally {
+                      setDeletingAccount(false);
+                    }
+                  }}
+                >
+                  <span>{deletingAccount ? '正在删除…' : confirmDelete ? '确认删除账号' : '删除账号'}</span>
+                </button>
+              )}
+            </SurfaceCard>
+
             {privacyOpen && <PrivacyPolicy onClose={() => setPrivacyOpen(false)} />}
           </div>
         )}
       </div>
 
-      {/* Floating liquid capsule: 聊天 / 通讯录 / 动态 / 我 */}
-      <nav
-        className="nc-nav-bar-wrap"
-        aria-label="主导航"
-        onPointerUp={(event) => {
-          if (event.button !== 0) return;
-          const tabs = Array.from(event.currentTarget.querySelectorAll('[role="tab"]'));
-          const index = tabs.findIndex((tab) => {
-            const rect = tab.getBoundingClientRect();
-            return (
-              event.clientX >= rect.left &&
-              event.clientX <= rect.right &&
-              event.clientY >= rect.top &&
-              event.clientY <= rect.bottom
-            );
-          });
-          const next = (['chats', 'contacts', 'moments', 'settings'] as const)[index];
-          if (next) onChangeNavTab(next);
-        }}
-      >
-        <GlassTabBar<NavTab>
-          aria-label="主导航"
-          surface="liquid"
-          lens="liquid"
-          value={navTab}
-          onValueChange={onChangeNavTab}
-          className="pointer-events-auto"
-          style={{
-            width: '100%',
-            maxWidth: '100%',
-            ['--tab-bar-accent' as string]: theme === 'dark' ? '#2f95ff' : '#007aff',
-          }}
-          items={[
-            {
-              value: 'chats',
-              label: '聊天',
-              icon: (
-                <span className="relative flex size-full items-center justify-center">
-                  <MessageCircle
-                    size={23}
-                    strokeWidth={navTab === 'chats' ? 2.0 : 1.85}
-                    fill={navTab === 'chats' ? 'currentColor' : 'none'}
-                  />
-                  {totalUnreadCount > 0 && (
-                    <span className="nc-nav-badge-dot">
-                      {totalUnreadCount > 99 ? '99+' : totalUnreadCount}
-                    </span>
-                  )}
-                </span>
-              ),
-            },
-            {
-              value: 'contacts',
-              label: '通讯录',
-              icon: (
-                <span className="relative flex size-full items-center justify-center">
-                  <Users size={23} strokeWidth={navTab === 'contacts' ? 2.15 : 1.85} />
-                </span>
-              ),
-            },
-            {
-              value: 'moments',
-              label: '动态',
-              icon: (
-                <span className="relative flex size-full items-center justify-center">
-                  <Compass size={23} strokeWidth={navTab === 'moments' ? 2.15 : 1.85} />
-                </span>
-              ),
-            },
-            {
-              value: 'settings',
-              label: '我',
-              icon: (
-                <span className="relative flex size-full items-center justify-center">
-                  <User size={23} strokeWidth={navTab === 'settings' ? 2.15 : 1.85} />
-                </span>
-              ),
-            },
-          ]}
-        >
-          <GlassTabBarPanel value="chats" className="sr-only">
-            聊天
-          </GlassTabBarPanel>
-          <GlassTabBarPanel value="contacts" className="sr-only">
-            通讯录
-          </GlassTabBarPanel>
-          <GlassTabBarPanel value="moments" className="sr-only">
-            动态
-          </GlassTabBarPanel>
-          <GlassTabBarPanel value="settings" className="sr-only">
-            我
-          </GlassTabBarPanel>
-        </GlassTabBar>
-      </nav>
+      <BottomTabBar
+        navTab={navTab}
+        totalUnreadCount={totalUnreadCount}
+        onChangeNavTab={onChangeNavTab}
+      />
 
       {convMenu && (
         <div
@@ -976,7 +798,7 @@ export function Sidebar({
             className="nc-ctx-menu"
             style={{
               left: Math.min(convMenu.x, window.innerWidth - 200),
-              top: Math.min(convMenu.y, window.innerHeight - 120),
+              top: Math.min(convMenu.y, window.innerHeight - 140),
             }}
             onClick={(e) => e.stopPropagation()}
           >

@@ -11,14 +11,9 @@ import {
   X,
 } from 'lucide-react';
 import { Avatar } from './Avatar';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassCard } from '@/components/liquid-glass/glass-card';
-import { GlassInput } from '@/components/liquid-glass/glass-input';
-import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
-import { Switch } from '@/components/liquid-glass/controls/Switch';
+import { Button, IconButton, SegmentedTabs, SurfaceCard, TextInput, ToggleSwitch } from './ui';
 import { findUserByHandle } from '../lib/chatService';
-import { searchMessages } from '../lib/plusApi';
-import { createChannel } from '../lib/plusApi';
+import { createChannel, searchMessages } from '../lib/plusApi';
 import type { ChatMessage, Conversation, UserProfile } from '../types/chat';
 import '../styles/group.css';
 import '../styles/search.css';
@@ -36,16 +31,15 @@ function ModalPane({
 }) {
   return (
     <div className="nc-modal-backdrop" onClick={onClose}>
-      <GlassCard
-        surface="liquid"
-        className={`nc-modal rounded-[38px] ${className}`.trim()}
+      <div
+        className={`nc-modal ${className}`.trim()}
         role="dialog"
         aria-modal="true"
         aria-label={label}
         onClick={(e) => e.stopPropagation()}
       >
         {children}
-      </GlassCard>
+      </div>
     </div>
   );
 }
@@ -150,49 +144,36 @@ export function NewChatModal({
     <ModalPane label="新对话" onClose={onClose}>
       <div className="nc-modal-head">
         <span>新对话</span>
-        <GlassButton
-          size="lg"
-          surface="liquid"
-          className="w-12 !px-0"
-          onClick={onClose}
-          aria-label="关闭"
-        >
+        <IconButton size="sm" onClick={onClose} aria-label="关闭">
           <X />
-        </GlassButton>
+        </IconButton>
       </div>
 
       <div className="nc-modal-body">
-        <div className="nc-modal-tabs">
-          <GlassTabs<'direct' | 'group' | 'channel'>
-            aria-label="对话类型"
-            surface="liquid"
-            size="lg"
-            value={mode}
-            onValueChange={(next) => {
-              setMode(next);
-              setStatusMsg('');
-            }}
-            options={[
-              { value: 'direct', label: '私聊', icon: <MessageSquarePlus /> },
-              { value: 'group', label: '群聊', icon: <Users /> },
-              { value: 'channel', label: '频道', icon: <Megaphone /> },
-            ]}
-          />
-        </div>
+        <SegmentedTabs<'direct' | 'group' | 'channel'>
+          aria-label="对话类型"
+          value={mode}
+          onValueChange={(next) => {
+            setMode(next);
+            setStatusMsg('');
+          }}
+          options={[
+            { value: 'direct', label: '私聊', icon: <MessageSquarePlus /> },
+            { value: 'group', label: '群聊', icon: <Users /> },
+            { value: 'channel', label: '频道', icon: <Megaphone /> },
+          ]}
+        />
 
         {mode === 'group' && (
           <div className="nc-field">
             <label>群名称</label>
-            <GlassInput
-              size="lg"
-              surface="liquid"
-              type="text"
+            <TextInput
+              size="md"
               value={groupTitle}
               onValueChange={setGroupTitle}
-              placeholder="输入名称"
+              placeholder="输入群名称"
               clearable={false}
               maxLength={80}
-              className="w-full"
             />
           </div>
         )}
@@ -201,58 +182,48 @@ export function NewChatModal({
           <>
             <div className="nc-field">
               <label>频道名称</label>
-              <GlassInput
-                size="lg"
-                surface="liquid"
-                type="text"
+              <TextInput
+                size="md"
                 value={channelTitle}
                 onValueChange={setChannelTitle}
-                placeholder="输入名称"
+                placeholder="输入频道名称"
                 clearable={false}
                 maxLength={80}
-                className="w-full"
               />
             </div>
-            <div className="nc-channel-hint">创建后可通过邀请链接添加订阅者，仅管理员可发言。</div>
+            <div className="nc-channel-hint" style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
+              创建后可通过邀请链接添加订阅者，仅管理员可发言。
+            </div>
           </>
         )}
 
         {mode !== 'channel' && (
-          <div className="nc-field">
-            <div className="nc-modal-search-row">
-              <GlassInput
-                size="lg"
-                surface="liquid"
-                type="text"
-                value={query}
-                onValueChange={setQuery}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && mode === 'direct') handleExactHandleSearch();
-                }}
-                start={<Search />}
-                placeholder="@用户名或昵称"
-                clearLabel="清除"
-                className="min-w-0 flex-1 !w-auto"
-              />
-              {mode === 'direct' && (
-                <GlassButton
-                  size="lg"
-                  surface="liquid"
-                  material="tinted"
-                  className="bg-[#007aff] text-white dark:bg-[#2f95ff]"
-                  disabled={busy || !query.trim()}
-                  onClick={handleExactHandleSearch}
-                >
-                  查找
-                </GlassButton>
-              )}
-            </div>
+          <div className="nc-modal-search-row" style={{ display: 'flex', gap: 8 }}>
+            <TextInput
+              size="md"
+              value={query}
+              onValueChange={setQuery}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && mode === 'direct') handleExactHandleSearch();
+              }}
+              start={<Search />}
+              placeholder="@用户名或昵称"
+              clearLabel="清除"
+            />
+            {mode === 'direct' && (
+              <Button
+                variant="primary"
+                size="md"
+                disabled={busy || !query.trim()}
+                onClick={handleExactHandleSearch}
+              >
+                查找
+              </Button>
+            )}
           </div>
         )}
 
-        {statusMsg && (
-          <div className="nc-modal-status">{statusMsg}</div>
-        )}
+        {statusMsg && <div className="nc-modal-status">{statusMsg}</div>}
 
         {mode !== 'channel' && (
           <div className="nc-modal-list">
@@ -281,7 +252,7 @@ export function NewChatModal({
                       }
                     }}
                   >
-                    <Avatar name={u.displayName} photoURL={u.photoURL} seed={u.uid} size={36} />
+                    <Avatar name={u.displayName} photoURL={u.photoURL} seed={u.uid} size={34} />
                     <div className="nc-modal-person">
                       <div className="nc-modal-person-name">{u.displayName}</div>
                       <div className="nc-modal-person-handle">@{u.handle}</div>
@@ -295,29 +266,27 @@ export function NewChatModal({
         )}
 
         {mode === 'group' && (
-          <GlassButton
+          <Button
+            variant="primary"
             size="lg"
-            surface="liquid"
-            material="tinted"
-            className="w-full bg-[#007aff] text-white dark:bg-[#2f95ff]"
+            className="w-full"
             disabled={busy || !groupTitle.trim()}
             onClick={handleGroupSubmit}
           >
-            {selectedUids.length > 0 ? `创建 (${selectedUids.length})` : '创建'}
-          </GlassButton>
+            {selectedUids.length > 0 ? `创建群聊 (${selectedUids.length})` : '创建群聊'}
+          </Button>
         )}
 
         {mode === 'channel' && (
-          <GlassButton
+          <Button
+            variant="primary"
             size="lg"
-            surface="liquid"
-            material="tinted"
-            className="w-full bg-[#007aff] text-white dark:bg-[#2f95ff]"
+            className="w-full"
             disabled={busy || !channelTitle.trim()}
             onClick={handleChannelSubmit}
           >
             创建频道
-          </GlassButton>
+          </Button>
         )}
       </div>
     </ModalPane>
@@ -382,15 +351,9 @@ export function SettingsModal({
     <ModalPane label="资料与设置" onClose={onClose}>
       <div className="nc-modal-head">
         <span>资料与设置</span>
-        <GlassButton
-          size="lg"
-          surface="liquid"
-          className="w-12 !px-0"
-          onClick={onClose}
-          aria-label="关闭"
-        >
+        <IconButton size="sm" onClick={onClose} aria-label="关闭">
           <X />
-        </GlassButton>
+        </IconButton>
       </div>
 
       <div className="nc-modal-body">
@@ -399,7 +362,7 @@ export function SettingsModal({
             name={profile.displayName}
             photoURL={profile.photoURL}
             seed={profile.uid}
-            size={54}
+            size={50}
           />
           <div className="nc-settings-profile-main">
             <div className="nc-settings-profile-name">{profile.displayName}</div>
@@ -419,108 +382,34 @@ export function SettingsModal({
 
         <div className="nc-field">
           <label>昵称</label>
-          <GlassInput
-            size="lg"
-            surface="liquid"
-            type="text"
-            value={displayName}
-            onValueChange={setDisplayName}
-            clearable={false}
-            maxLength={60}
-            className="w-full"
-          />
+          <TextInput size="md" value={displayName} onValueChange={setDisplayName} clearable={false} maxLength={60} />
         </div>
 
         <div className="nc-field">
           <label>用户名</label>
-          <GlassInput
-            size="lg"
-            surface="liquid"
-            type="text"
-            value={handle}
-            onValueChange={setHandle}
-            clearable={false}
-            maxLength={24}
-            className="w-full"
-          />
+          <TextInput size="md" value={handle} onValueChange={setHandle} clearable={false} maxLength={24} />
         </div>
 
         <div className="nc-field">
           <label>简介</label>
-          <GlassInput
-            size="lg"
-            surface="liquid"
-            type="text"
-            value={bio}
-            onValueChange={setBio}
-            clearable={false}
-            maxLength={160}
-            placeholder="输入简介"
-            className="w-full"
-          />
+          <TextInput size="md" value={bio} onValueChange={setBio} clearable={false} maxLength={160} placeholder="输入简介" />
         </div>
 
-        <GlassCard surface="liquid" className="nc-section-card">
-          <div className="nc-switch-row">
-            <Switch
-              label="已读回执"
-              labelSide="left"
-              size="lg"
-              theme={theme}
-              color={theme === 'dark' ? '#2f95ff' : '#007aff'}
-              checked={readReceiptsEnabled}
-              onChange={setReadReceiptsEnabled}
-            />
-          </div>
-
-          <div className="nc-switch-row">
-            <Switch
-              label="提示音"
-              labelSide="left"
-              size="lg"
-              theme={theme}
-              color={theme === 'dark' ? '#2f95ff' : '#007aff'}
-              checked={soundEnabled}
-              onChange={setSoundEnabled}
-            />
-          </div>
-
-          <div className="nc-switch-row">
-            <Switch
-              label="深色模式"
-              labelSide="left"
-              size="lg"
-              theme={theme}
-              color={theme === 'dark' ? '#2f95ff' : '#007aff'}
-              checked={theme === 'dark'}
-              onChange={(on) => setTheme(on ? 'dark' : 'light')}
-            />
-          </div>
-        </GlassCard>
+        <SurfaceCard className="nc-section-card" padding="sm">
+          <ToggleSwitch label="已读回执" checked={readReceiptsEnabled} onChange={setReadReceiptsEnabled} />
+          <ToggleSwitch label="提示音" checked={soundEnabled} onChange={setSoundEnabled} />
+          <ToggleSwitch label="深色模式" checked={theme === 'dark'} onChange={(on) => setTheme(on ? 'dark' : 'light')} />
+        </SurfaceCard>
 
         {error && <div className="nc-modal-status">{error}</div>}
 
-        <div className="nc-settings-actions">
-          <GlassButton
-            size="lg"
-            surface="liquid"
-            icon={<LogOut />}
-            iconPosition="start"
-            className="text-[#ff3b30] dark:text-[#ff453a]"
-            onClick={onSignOut}
-          >
+        <div className="nc-settings-actions" style={{ display: 'flex', gap: 8 }}>
+          <Button variant="danger" size="md" icon={<LogOut />} onClick={onSignOut}>
             退出登录
-          </GlassButton>
-          <GlassButton
-            size="lg"
-            surface="liquid"
-            material="tinted"
-            className="bg-[#007aff] text-white dark:bg-[#2f95ff]"
-            disabled={saving}
-            onClick={handleSave}
-          >
-            {saving ? '保存中...' : '保存'}
-          </GlassButton>
+          </Button>
+          <Button variant="primary" size="md" className="flex-1" disabled={saving} onClick={handleSave}>
+            {saving ? '保存中…' : '保存'}
+          </Button>
         </div>
       </div>
     </ModalPane>
@@ -546,16 +435,10 @@ export function ForwardModal({
   return (
     <ModalPane label="转发" onClose={onClose}>
       <div className="nc-modal-head">
-        <span>转发</span>
-        <GlassButton
-          size="lg"
-          surface="liquid"
-          className="w-12 !px-0"
-          onClick={onClose}
-          aria-label="关闭"
-        >
+        <span>转发给</span>
+        <IconButton size="sm" onClick={onClose} aria-label="关闭">
           <X />
-        </GlassButton>
+        </IconButton>
       </div>
       <div className="nc-modal-body nc-forward-body">
         {conversations.map((conv) => {
@@ -567,7 +450,9 @@ export function ForwardModal({
               ? '文件助手'
               : conv.type === 'group'
                 ? conv.title || '群聊'
-                : peer?.displayName || '联系人';
+                : conv.type === 'channel'
+                  ? conv.title || '频道'
+                  : peer?.displayName || '联系人';
           return (
             <button
               key={conv.id}
@@ -586,12 +471,10 @@ export function ForwardModal({
                 photoURL={peer?.photoURL}
                 seed={peerUid || conv.id}
                 size={34}
-                variant={conv.type === 'saved' ? 'saved' : conv.type === 'group' ? 'group' : 'user'}
+                variant={conv.type === 'saved' ? 'saved' : conv.type === 'group' || conv.type === 'channel' ? 'group' : 'user'}
               />
               <span className="nc-forward-title">{title}</span>
-              {busyId === conv.id && (
-                <span className="nc-forward-busy">发送中...</span>
-              )}
+              {busyId === conv.id && <span className="nc-forward-busy">发送中…</span>}
             </button>
           );
         })}
@@ -763,28 +646,19 @@ export function CommandSearchModal({
 
   return (
     <ModalPane label="搜索" className="nc-search-modal" onClose={onClose}>
-      <div className="nc-search-head">
-        <GlassInput
+      <div className="nc-search-head" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 14px', borderBottom: '1px solid var(--separator)' }}>
+        <TextInput
           autoFocus
-          size="lg"
-          surface="liquid"
-          type="text"
+          size="md"
           value={q}
           onValueChange={setQ}
           start={<Search />}
           placeholder="搜索会话、联系人和消息"
           clearLabel="清除"
-          className="min-w-0 flex-1 !w-auto"
         />
-        <GlassButton
-          size="lg"
-          surface="liquid"
-          className="w-12 !px-0"
-          onClick={onClose}
-          aria-label="关闭搜索"
-        >
+        <IconButton size="sm" onClick={onClose} aria-label="关闭搜索">
           <X />
-        </GlassButton>
+        </IconButton>
       </div>
 
       <div className="nc-modal-body nc-search-body">
@@ -907,7 +781,6 @@ export function CommandSearchModal({
                   <span className="nc-search-hit-main">
                     <span className="nc-search-hit-title">{title}</span>
                     <span className="nc-search-snippet">{highlightSnippet(hit.snippet, rawQuery)}</span>
-                    <span className="nc-search-hit-convid">{hit.conversationId}</span>
                   </span>
                 </button>
               );
@@ -939,29 +812,27 @@ export function ImageLightbox({
 
   return (
     <div className="nc-lightbox" onClick={onClose}>
-      <GlassCard
-        surface="liquid"
-        className="nc-lightbox-top rounded-[28px]"
+      <div
+        className="nc-lightbox-top"
+        style={{ background: 'rgba(20,22,26,0.78)', borderRadius: 12, padding: '8px 12px' }}
         onClick={(e) => e.stopPropagation()}
       >
         <span className="nc-lightbox-name">{fileName}</span>
-        <div className="nc-lightbox-actions">
-          <GlassButton asChild size="lg" surface="liquid" className="w-12 !px-0 text-white">
-            <a href={url} download={fileName} aria-label="下载图片">
-              <Download />
-            </a>
-          </GlassButton>
-          <GlassButton
-            size="lg"
-            surface="liquid"
-            className="w-12 !px-0 text-white"
-            onClick={onClose}
-            aria-label="关闭大图"
+        <div className="nc-lightbox-actions" style={{ display: 'flex', gap: 6 }}>
+          <a
+            href={url}
+            download={fileName}
+            aria-label="下载图片"
+            className="nc-ic-btn nc-ic-btn-sm"
+            style={{ color: '#fff' }}
           >
+            <Download size={18} />
+          </a>
+          <IconButton size="sm" onClick={onClose} aria-label="关闭大图" style={{ color: '#fff' }}>
             <X />
-          </GlassButton>
+          </IconButton>
         </div>
-      </GlassCard>
+      </div>
       <div className="nc-lightbox-body" onClick={(e) => e.stopPropagation()}>
         <img src={url} alt={fileName} />
       </div>

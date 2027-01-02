@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { fetchMediaDataUrl } from '../lib/media';
 import { formatDuration } from '../lib/utils';
 
@@ -72,16 +71,15 @@ export function VoiceBubble({ convId, mediaId, durationSec, waveform }: VoiceBub
 
   return (
     <div className="nc-voice-box">
-      <GlassButton
-        size="sm"
-        material="tinted"
-        className="w-8 !px-0 bg-[#007aff] text-white dark:bg-[#2f95ff]"
+      <button
+        type="button"
+        className="nc-voice-play-btn"
         onClick={togglePlay}
         disabled={!src}
         aria-label={playing ? '暂停语音' : '播放语音'}
       >
-        {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
-      </GlassButton>
+        {playing ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
+      </button>
 
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div className="nc-voice-bars" onClick={handleSeek}>
@@ -97,7 +95,7 @@ export function VoiceBubble({ convId, mediaId, durationSec, waveform }: VoiceBub
             );
           })}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5, color: 'var(--text-muted)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5, opacity: 0.8 }}>
           <span style={{ fontVariantNumeric: 'tabular-nums' }}>
             {playing ? formatDuration(currentTime) : formatDuration(durationSec)}
           </span>
